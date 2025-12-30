@@ -70,6 +70,7 @@ export default function PlantsPage() {
               {plant.spacing} cm | Temps de croissance: {plant.get_time_plant}{" "}
               jours
             </small>
+            <a href={`/plants/${plant.id}`}>Voir les détails</a>
           </li>
         ))}
       </ul>

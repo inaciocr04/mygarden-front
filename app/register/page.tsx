@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function RegisterPage() {
+  const [pseudo, setPseudo] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -15,6 +18,13 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // Vérifier que les mots de passe correspondent
+    if (password !== confirmPassword) {
+      setError("Les mots de passe ne correspondent pas");
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await fetch(`${API_URL}/api/register`, {
@@ -23,6 +33,7 @@ export default function RegisterPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          pseudo,
           email,
           password,
         }),
@@ -51,56 +62,96 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-lg dark:bg-zinc-900">
-        <h1 className="mb-6 text-2xl font-bold text-black dark:text-white">
-          Inscription
-        </h1>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-secondary)] px-4 py-8">
+      {/* Header avec icône et titre */}
+      <div className=" flex items-center gap-4">
+        <div className="relative h-full w-full">
+          <Image
+            src="/logo_mygarden.png"
+            alt="Potager"
+            width={150}
+            height={150}
+            className="object-contain"
+          />
+        </div>
+      </div>
+
+      {/* Carte principale */}
+      <div className="w-full max-w-md rounded-2xl border border-blue-300 bg-[var(--bg-primary)] p-8 shadow-lg">
+        {/* Titre de la carte */}
+        <div className="mb-8 text-center space-y-2">
+          <h2 className="font-pacifico text-3xl text-[#0F4026]">
+            Rejoins My Garden
+          </h2>
+          <p className="font-pacifico text-xl text-[#0F4026]">
+            Votre potager, simplifié
+          </p>
+        </div>
+
+        {/* Formulaire */}
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Email
-            </label>
+            <input
+              id="pseudo"
+              type="text"
+              value={pseudo}
+              onChange={(e) => setPseudo(e.target.value)}
+              placeholder="Pseudo"
+              required
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            />
+          </div>
+
+          <div>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="Adresse mail"
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
             />
           </div>
+
           <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Mot de passe
-            </label>
             <input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Mot de passe"
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
             />
           </div>
+
+          <div>
+            <input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirmation mot de passe"
+              required
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            />
+          </div>
+
           {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900 dark:text-red-200">
+            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
               <strong>Erreur:</strong> {error}
             </div>
           )}
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-[#81A354] px-4 py-3 text-white transition-colors hover:bg-[#6B8A45] focus:outline-none focus:ring-2 focus:ring-[#81A354] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? "Inscription..." : "Inscription"}
+            {loading ? "Inscription..." : "S'inscrire"}
           </button>
         </form>
       </div>
