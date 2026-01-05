@@ -38,10 +38,10 @@ export default function GardensPage() {
   }, [error, router]);
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black py-8 px-4">
+    <div className="min-h-screen py-8 px-4">
       <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-black dark:text-white">
+          <h1 className="text-3xl font-bold text-black">
             Mes Jardins
           </h1>
           <a

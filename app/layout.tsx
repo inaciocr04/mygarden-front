@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
+import AuthGuard from "@/components/AuthGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,9 +36,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${dancingScript.variable} antialiased overflow-x-hidden`}
       >
-        <Nav />
-        <main className="min-h-screen">{children}</main>
-        <Footer />
+        <AuthGuard>
+          <Nav />
+          <main className="min-h-screen">{children}</main>
+          <Footer />
+        </AuthGuard>
       </body>
     </html>
   );

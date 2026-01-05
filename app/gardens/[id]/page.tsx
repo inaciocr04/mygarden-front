@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import useFetch from "../../../services/useEffect";
 import Link from "next/link";
+import GardenCanvas from "../../../components/GardenCanvas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -27,6 +28,9 @@ interface GardenPlant {
       id: number;
       name: string;
     } | null;
+    width?: number;
+    height?: number;
+    spacing?: number;
   };
   pos_x: number;
   pos_y: number;
@@ -74,7 +78,36 @@ export default function GardenDetailPage({
     gardenId ? `${API_URL}/api/garden/${gardenId}/plants` : null
   );
   const plantsResponse = plantsData as GardenPlantsResponse | null;
-  const gardenPlants = plantsResponse?.garden_plants || [];
+  const serverPlants = plantsResponse?.garden_plants || [];
+  const [localPlants, setLocalPlants] = useState<GardenPlant[] | null>(null);
+
+  // Utiliser les données locales si disponibles, sinon les données du serveur
+  const gardenPlants = localPlants ?? serverPlants;
+
+  // Fonction pour recharger les plantes depuis le serveur
+  const reloadPlants = async () => {
+    if (!gardenId) return;
+    try {
+      const response = await fetch(`${API_URL}/api/garden/${gardenId}/plants`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.garden_plants) {
+          setLocalPlants(data.garden_plants);
+        } else {
+          // Réinitialiser pour utiliser les données du serveur
+          setLocalPlants(null);
+        }
+      }
+    } catch (error) {
+      console.error("Erreur lors du rechargement des plantes:", error);
+      // En cas d'erreur, réinitialiser pour utiliser les données du serveur
+      setLocalPlants(null);
+    }
+  };
 
   const handleDeletePlant = async (plantId: number) => {
     if (!confirm("Êtes-vous sûr de vouloir retirer cette plante du jardin ?")) {
@@ -115,6 +148,58 @@ export default function GardenDetailPage({
     }
   };
 
+  const handlePlantMove = async (
+    plantId: number,
+    newX: number,
+    newY: number
+  ) => {
+    // Mettre à jour l'état local immédiatement pour un feedback visuel instantané
+    setLocalPlants((prevPlants: GardenPlant[] | null) => {
+      if (!prevPlants) return null;
+      return prevPlants.map((plant: GardenPlant) =>
+        plant.id === plantId ? { ...plant, pos_x: newX, pos_y: newY } : plant
+      );
+    });
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/garden/${gardenId}/plants/${plantId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+          body: JSON.stringify({
+            pos_x: newX,
+            pos_y: newY,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        // En cas d'erreur, recharger les données depuis le serveur
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage =
+          errorData.message ||
+          errorData.error ||
+          "Erreur lors du déplacement de la plante";
+        alert(`⚠️ ${errorMessage}`);
+        // Recharger les plantes depuis le serveur
+        await reloadPlants();
+        return;
+      }
+
+      // Optionnel : recharger les plantes depuis le serveur pour s'assurer de la cohérence
+      // Mais sans recharger toute la page
+      await reloadPlants();
+    } catch {
+      alert("Erreur lors du déplacement de la plante");
+      // Recharger les plantes depuis le serveur en cas d'erreur
+      await reloadPlants();
+    }
+  };
+
   if (gardenLoading === "Loading...") {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -150,13 +235,11 @@ export default function GardenDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black py-8 px-4">
-      <div className="mx-auto max-w-4xl">
+    <div className="min-h-screen py-8 px-4">
+      <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-black dark:text-white">
-              {garden.name}
-            </h1>
+            <h1 className="text-3xl font-bold text-black">{garden.name}</h1>
             <p className="mt-2 text-gray-600 dark:text-gray-400">
               Dimensions: {garden.width}m × {garden.height}m
             </p>
@@ -176,6 +259,19 @@ export default function GardenDetailPage({
             </Link>
           </div>
         </div>
+
+        {/* Vue 2D du jardin avec Canvas */}
+        {garden && gardenPlants.length > 0 && (
+          <div className="mb-6 rounded-lg bg-white p-6 shadow-lg dark:bg-zinc-900">
+            <GardenCanvas
+              width={garden.width}
+              height={garden.height}
+              plants={gardenPlants}
+              onPlantMove={handlePlantMove}
+              editable={true}
+            />
+          </div>
+        )}
 
         <div className="rounded-lg bg-white p-6 shadow-lg dark:bg-zinc-900">
           <h2 className="mb-4 text-xl font-semibold text-black dark:text-white">
@@ -219,7 +315,8 @@ export default function GardenDetailPage({
                             Position:
                           </span>{" "}
                           <span className="text-gray-600 dark:text-gray-400">
-                            ({gardenPlant.pos_x}m, {gardenPlant.pos_y}m)
+                            ({Math.round(gardenPlant.pos_x)}m,{" "}
+                            {Math.round(gardenPlant.pos_y)}m)
                           </span>
                         </div>
                         <div>

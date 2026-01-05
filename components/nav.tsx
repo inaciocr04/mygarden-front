@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,19 +8,38 @@ import Image from "next/image";
 export default function Nav() {
   const router = useRouter();
   const pathname = usePathname();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Initialiser l'état en vérifiant immédiatement si on est côté client
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window !== "undefined") {
+      return !!localStorage.getItem("token");
+    }
+    return false;
+  });
 
   // Sur les pages de login et register, la nav est fixe et ne prend pas d'espace
   const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  // Vérifier immédiatement avant le rendu pour éviter les flashes
+  // Note: setState dans useLayoutEffect est nécessaire ici pour synchroniser l'état avant le rendu
+  useLayoutEffect(() => {
+    if (typeof window !== "undefined") {
+      const hasToken = !!localStorage.getItem("token");
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      setIsAuthenticated(hasToken);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     // Vérifier l'authentification uniquement côté client
     const checkAuth = () => {
       if (typeof window !== "undefined") {
-        setIsAuthenticated(!!localStorage.getItem("token"));
+        const hasToken = !!localStorage.getItem("token");
+        setIsAuthenticated(hasToken);
       }
     };
 
+    // Vérifier immédiatement
     checkAuth();
 
     // Écouter les changements de localStorage (si le token change ailleurs)
@@ -37,14 +56,14 @@ export default function Nav() {
     window.addEventListener("authChange", handleAuthChange);
 
     // Vérifier périodiquement (pour les cas où l'événement ne fonctionne pas)
-    const interval = setInterval(checkAuth, 1000);
+    const interval = setInterval(checkAuth, 500);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("authChange", handleAuthChange);
       clearInterval(interval);
     };
-  }, []);
+  }, [pathname]); // Ajouter pathname pour vérifier à chaque changement de route
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
@@ -72,6 +91,17 @@ export default function Nav() {
       </div>
       {isAuthenticated ? (
         <ul className="flex align-center items-center gap-8 relative z-10">
+          <li>
+            <Link
+              href="/gardens"
+              style={{
+                backgroundColor: "var(--btn-primary3)",
+              }}
+              className="text-white px-4 py-2 rounded-lg text-lg"
+            >
+              Jardins
+            </Link>
+          </li>
           <li>
             <Link
               href="/plants"
