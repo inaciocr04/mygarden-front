@@ -63,8 +63,12 @@ export default function AddPlantToGardenPage({
   const [treflePlantId, setTreflePlantId] = useState<number>(0);
   const [selectedPlant, setSelectedPlant] = useState<TreflePlant | null>(null);
   const [statusId, setStatusId] = useState<number>(0);
-  const [posX, setPosX] = useState<number>(0);
-  const [posY, setPosY] = useState<number>(0);
+  const [posX, setPosX] = useState<number>(-1);
+  const [posY, setPosY] = useState<number>(-1);
+  const [hoverX, setHoverX] = useState<number | null>(null);
+  const [hoverY, setHoverY] = useState<number | null>(null);
+  const [plantLength, setPlantLength] = useState<number | "">("");
+  const [plantWidth, setPlantWidth] = useState<number | "">("");
   const [plantedOn, setPlantedOn] = useState<string>(
     new Date().toISOString().split("T")[0]
   );
@@ -169,14 +173,24 @@ export default function AddPlantToGardenPage({
       id: number;
       pos_x: number;
       pos_y: number;
+      length?: number | null;
+      width?: number | null;
       plant_id: {
+        id?: number;
+        name?: string;
         width?: number;
         height?: number;
         spacing?: number;
       };
     }>;
   } | null;
-  const existingPlants = existingPlantsResponse?.garden_plants || [];
+  const existingPlants = useMemo(
+    () => existingPlantsResponse?.garden_plants || [],
+    [existingPlantsResponse]
+  );
+
+  // Constante d'échelle de base
+  const SCALE = 10; // 1 mètre = 10 pixels
 
   // Dessiner le canvas de positionnement
   useEffect(() => {
@@ -186,79 +200,245 @@ export default function AddPlantToGardenPage({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const scale = Math.min(
-      600 / garden.width,
-      400 / garden.height,
-      20 // Max 20 pixels par mètre
-    );
-    canvas.width = garden.width * scale;
-    canvas.height = garden.height * scale;
+    // Fonction de conversion mètres vers pixels
+    const metersToPixels = (meters: number) => meters * SCALE;
+
+    // Calculer les dimensions du jardin en pixels
+    const gardenWidthPx = metersToPixels(garden.width);
+    const gardenHeightPx = metersToPixels(garden.height);
+
+    // Dimensions du canvas : utiliser la taille du jardin + marges
+    const margin = 20;
+    const canvasWidth = Math.max(800, gardenWidthPx + margin * 2);
+    const canvasHeight = Math.max(600, gardenHeightPx + margin * 2);
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+
+    // Calculer la position de départ pour centrer le jardin (ou le mettre en haut à gauche avec marges)
+    const offsetX = margin;
+    const offsetY = margin;
 
     // Effacer le canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    // Dessiner le fond
-    ctx.fillStyle = "#e8f5e9";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Dessiner le fond avec gradient
+    const gradient = ctx.createLinearGradient(
+      offsetX,
+      offsetY,
+      offsetX + gardenWidthPx,
+      offsetY + gardenHeightPx
+    );
+    gradient.addColorStop(0, "#f0fdf4");
+    gradient.addColorStop(0.5, "#dcfce7");
+    gradient.addColorStop(1, "#bbf7d0");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(offsetX, offsetY, gardenWidthPx, gardenHeightPx);
 
-    // Dessiner la grille
-    ctx.strokeStyle = "#c8e6c9";
-    ctx.lineWidth = 1;
-    const gridStep = 1; // 1 mètre
+    // Dessiner la grille - correspond au placement des plantes (snap tous les mètres)
+    const gridStep = 1; // 1 mètre - correspond au snap des plantes
+    const majorGridStep = 5; // 5 mètres pour les lignes principales
+
+    // Dessiner d'abord les lignes secondaires (plus fines) pour créer la grille de base
+    ctx.strokeStyle = "#c8f5d0";
+    ctx.lineWidth = 0.5;
     for (let i = 0; i <= garden.width; i += gridStep) {
-      const x = i * scale;
+      const x = offsetX + metersToPixels(i);
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
+      ctx.moveTo(x, offsetY);
+      ctx.lineTo(x, offsetY + gardenHeightPx);
       ctx.stroke();
     }
     for (let i = 0; i <= garden.height; i += gridStep) {
-      const y = i * scale;
+      const y = offsetY + metersToPixels(i);
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
+      ctx.moveTo(offsetX, y);
+      ctx.lineTo(offsetX + gardenWidthPx, y);
       ctx.stroke();
     }
 
-    // Dessiner les bordures
-    ctx.strokeStyle = "#4caf50";
+    // Dessiner les lignes principales (plus épaisses et visibles) par-dessus
+    ctx.strokeStyle = "#86efac";
     ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, canvas.width, canvas.height);
-
-    // Dessiner la position actuelle si définie
-    if (posX >= 0 && posY >= 0) {
-      const x = posX * scale;
-      const y = posY * scale;
-
-      // Cercle pour la position
-      ctx.fillStyle = "#1976d2";
+    for (let i = 0; i <= garden.width; i += majorGridStep) {
+      const x = offsetX + metersToPixels(i);
       ctx.beginPath();
-      ctx.arc(x, y, 8, 0, 2 * Math.PI);
+      ctx.moveTo(x, offsetY);
+      ctx.lineTo(x, offsetY + gardenHeightPx);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= garden.height; i += majorGridStep) {
+      const y = offsetY + metersToPixels(i);
+      ctx.beginPath();
+      ctx.moveTo(offsetX, y);
+      ctx.lineTo(offsetX + gardenWidthPx, y);
+      ctx.stroke();
+    }
+
+    // Dessiner les points d'intersection pour mieux visualiser où placer les plantes
+    ctx.fillStyle = "#86efac";
+    for (let i = 0; i <= garden.width; i += gridStep) {
+      for (let j = 0; j <= garden.height; j += gridStep) {
+        const x = offsetX + metersToPixels(i);
+        const y = offsetY + metersToPixels(j);
+        ctx.beginPath();
+        ctx.arc(x, y, 1.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    // Dessiner les bordures du jardin
+    ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 3;
+    ctx.strokeStyle = "#16a34a";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(offsetX, offsetY, gardenWidthPx, gardenHeightPx);
+    ctx.shadowColor = "transparent";
+
+    // Dessiner les plantes existantes
+    // Utiliser les dimensions personnalisées si disponibles, sinon les valeurs par défaut
+    existingPlants.forEach((plant) => {
+      // Utiliser length et width personnalisés si disponibles, sinon utiliser les valeurs par défaut
+      const defaultSize = plant.plant_id.width ? plant.plant_id.width : 1;
+      const plantLength = plant.length ?? defaultSize;
+      const plantWidth = plant.width ?? defaultSize;
+
+      const plantLengthPx = metersToPixels(plantLength);
+      const plantWidthPx = metersToPixels(plantWidth);
+
+      // Aligner sur la grille : calculer le coin supérieur gauche aligné
+      // pos_x et pos_y sont le centre, on calcule le coin supérieur gauche aligné sur la grille
+      const gridStep = 1; // 1 mètre - correspond au pas de la grille
+      const plantCenterX = plant.pos_x;
+      const plantCenterY = plant.pos_y;
+
+      // Calculer le coin supérieur gauche aligné sur la grille
+      const topLeftX =
+        Math.floor((plantCenterX - plantLength / 2) / gridStep) * gridStep;
+      const topLeftY =
+        Math.floor((plantCenterY - plantWidth / 2) / gridStep) * gridStep;
+
+      const plantX = offsetX + metersToPixels(topLeftX);
+      const plantY = offsetY + metersToPixels(topLeftY);
+
+      // Dessiner un rectangle basé sur length et width, aligné sur la grille
+      ctx.fillStyle = "#22c55e80";
+      ctx.fillRect(plantX, plantY, plantLengthPx, plantWidthPx);
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(plantX, plantY, plantLengthPx, plantWidthPx);
+    });
+
+    // Fonction pour dessiner la prévisualisation
+    const drawPreview = (
+      centerX: number,
+      centerY: number,
+      isHover: boolean = false
+    ) => {
+      // Calculer les dimensions de la prévisualisation
+      const defaultSize = 1; // Valeur par défaut
+      const previewLength =
+        plantLength !== "" ? Number(plantLength) : defaultSize;
+      const previewWidth = plantWidth !== "" ? Number(plantWidth) : defaultSize;
+      const plantSpacing = 2; // Espacement par défaut
+
+      const previewLengthPx = metersToPixels(previewLength);
+      const previewWidthPx = metersToPixels(previewWidth);
+      const spacingPx = metersToPixels(plantSpacing);
+
+      // Zone totale avec spacing
+      const totalLengthPx = previewLengthPx + spacingPx * 2;
+      const totalWidthPx = previewWidthPx + spacingPx * 2;
+
+      // Aligner sur la grille : calculer le coin supérieur gauche aligné
+      const gridStep = 1; // 1 mètre - correspond au pas de la grille
+      const topLeftX =
+        Math.floor((centerX - previewLength / 2) / gridStep) * gridStep;
+      const topLeftY =
+        Math.floor((centerY - previewWidth / 2) / gridStep) * gridStep;
+
+      const plantX = offsetX + metersToPixels(topLeftX);
+      const plantY = offsetY + metersToPixels(topLeftY);
+
+      // Opacité différente pour hover vs position définie
+      const opacity = isHover ? "40" : "80";
+      const borderOpacity = isHover ? "60" : "FF";
+
+      // Dessiner la zone totale (avec spacing) en semi-transparent, alignée sur la grille
+      ctx.fillStyle = `#3b82f6${opacity}`;
+      ctx.fillRect(
+        plantX - spacingPx,
+        plantY - spacingPx,
+        totalLengthPx,
+        totalWidthPx
+      );
+
+      // Bordure de la zone totale
+      ctx.strokeStyle = `#3b82f6${borderOpacity}`;
+      ctx.lineWidth = isHover ? 1.5 : 2;
+      ctx.setLineDash([5, 5]); // Ligne pointillée
+      ctx.strokeRect(
+        plantX - spacingPx,
+        plantY - spacingPx,
+        totalLengthPx,
+        totalWidthPx
+      );
+      ctx.setLineDash([]);
+
+      // Dessiner la zone de la plante elle-même (sans spacing), alignée sur la grille
+      ctx.fillStyle = `#3b82f6${isHover ? "80" : "CC"}`;
+      ctx.fillRect(plantX, plantY, previewLengthPx, previewWidthPx);
+
+      // Bordure de la plante
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = isHover ? 2 : 3;
+      ctx.strokeRect(plantX, plantY, previewLengthPx, previewWidthPx);
+
+      // Point central pour indiquer la position exacte (centre de la plante)
+      const centerXPx = offsetX + metersToPixels(centerX);
+      const centerYPx = offsetY + metersToPixels(centerY);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(centerXPx, centerYPx, isHover ? 4 : 5, 0, 2 * Math.PI);
       ctx.fill();
 
-      // Bordure du cercle
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = isHover ? 1.5 : 2;
       ctx.stroke();
+    };
 
-      // Croix pour indiquer le point exact
-      ctx.strokeStyle = "#1976d2";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - 12, y);
-      ctx.lineTo(x + 12, y);
-      ctx.moveTo(x, y - 12);
-      ctx.lineTo(x, y + 12);
-      ctx.stroke();
+    // Dessiner la prévisualisation au survol (si pas de position définie)
+    if (hoverX !== null && hoverY !== null && posX < 0 && posY < 0) {
+      const hoverXPx = offsetX + metersToPixels(hoverX);
+      const hoverYPx = offsetY + metersToPixels(hoverY);
+      drawPreview(hoverXPx, hoverYPx, true);
     }
-  }, [garden, posX, posY]);
+
+    // Dessiner la prévisualisation à la position définie
+    if (posX >= 0 && posY >= 0) {
+      const x = offsetX + metersToPixels(posX);
+      const y = offsetY + metersToPixels(posY);
+      drawPreview(x, y, false);
+    }
+  }, [
+    garden,
+    posX,
+    posY,
+    existingPlants,
+    plantLength,
+    plantWidth,
+    hoverX,
+    hoverY,
+  ]);
 
   // Fonction pour vérifier les collisions
+  // Utilise length et width pour les calculs (rectangles)
   const checkCollision = (
     x: number,
     y: number,
+    plantLength: number,
     plantWidth: number,
-    plantHeight: number,
     plantSpacing: number
   ): {
     valid: boolean;
@@ -266,7 +446,11 @@ export default function AddPlantToGardenPage({
       id: number;
       pos_x: number;
       pos_y: number;
+      length?: number | null;
+      width?: number | null;
       plant_id: {
+        id?: number;
+        name?: string;
         width?: number;
         height?: number;
         spacing?: number;
@@ -277,17 +461,17 @@ export default function AddPlantToGardenPage({
       return { valid: false, conflictingPlant: null };
     }
 
-    // Calculer les limites de la nouvelle plante
+    // Calculer les limites de la nouvelle plante (rectangle)
+    const totalLength = plantLength + plantSpacing * 2;
     const totalWidth = plantWidth + plantSpacing * 2;
-    const totalHeight = plantHeight + plantSpacing * 2;
     const bounds = {
-      left: x - totalWidth / 2,
-      right: x + totalWidth / 2,
-      top: y - totalHeight / 2,
-      bottom: y + totalHeight / 2,
+      left: x - totalLength / 2,
+      right: x + totalLength / 2,
+      top: y - totalWidth / 2,
+      bottom: y + totalWidth / 2,
     };
 
-    // Vérifier les limites du jardin
+    // Vérifier les limites du jardin (rectangle)
     if (
       bounds.left < 0 ||
       bounds.right > garden.width ||
@@ -297,19 +481,28 @@ export default function AddPlantToGardenPage({
       return { valid: false, conflictingPlant: null };
     }
 
-    // Vérifier les collisions avec les plantes existantes
+    // Vérifier les collisions avec les plantes existantes (collision de rectangles)
     for (const existingPlant of existingPlants) {
-      const existingWidth = existingPlant.plant_id.width || 1;
-      const existingHeight = existingPlant.plant_id.height || 1;
+      // PRIORITÉ : Utiliser length et width du garden_plant si définis
+      const existingDefaultSize = existingPlant.plant_id.width || 1;
+      const existingLength =
+        existingPlant.length !== null && existingPlant.length !== undefined
+          ? existingPlant.length
+          : existingDefaultSize;
+      const existingWidth =
+        existingPlant.width !== null && existingPlant.width !== undefined
+          ? existingPlant.width
+          : existingDefaultSize;
       const existingSpacing = existingPlant.plant_id.spacing || 2;
+
+      const existingTotalLength = existingLength + existingSpacing * 2;
       const existingTotalWidth = existingWidth + existingSpacing * 2;
-      const existingTotalHeight = existingHeight + existingSpacing * 2;
 
       const existingBounds = {
-        left: existingPlant.pos_x - existingTotalWidth / 2,
-        right: existingPlant.pos_x + existingTotalWidth / 2,
-        top: existingPlant.pos_y - existingTotalHeight / 2,
-        bottom: existingPlant.pos_y + existingTotalHeight / 2,
+        left: existingPlant.pos_x - existingTotalLength / 2,
+        right: existingPlant.pos_x + existingTotalLength / 2,
+        top: existingPlant.pos_y - existingTotalWidth / 2,
+        bottom: existingPlant.pos_y + existingTotalWidth / 2,
       };
 
       // Vérifier si les rectangles se chevauchent
@@ -350,22 +543,46 @@ export default function AddPlantToGardenPage({
     }
 
     // Vérifier les collisions avant de soumettre
-    // Les valeurs par défaut pour les plantes Trefle sont : width=1, height=1, spacing=2
-    const plantWidth = 1; // Valeur par défaut du backend
-    const plantHeight = 1;
+    // Utiliser les dimensions personnalisées si fournies, sinon les valeurs par défaut
+    const defaultSize = 1; // Valeur par défaut du backend
+    const finalLength = plantLength !== "" ? Number(plantLength) : defaultSize;
+    const finalWidth = plantWidth !== "" ? Number(plantWidth) : defaultSize;
     const plantSpacing = 2;
+
+    // Vérifier que la position est définie
+    if (posX < 0 || posY < 0) {
+      setError(
+        "⚠️ Veuillez définir une position dans le jardin en cliquant sur le plan."
+      );
+      setLoading(false);
+      return;
+    }
 
     const validation = checkCollision(
       posX,
       posY,
-      plantWidth,
-      plantHeight,
+      finalLength,
+      finalWidth,
       plantSpacing
     );
     if (!validation.valid) {
       if (validation.conflictingPlant) {
+        const conflictPlant = validation.conflictingPlant;
+        const conflictName = conflictPlant.plant_id?.name || "une plante";
+        const conflictDefaultSize = conflictPlant.plant_id?.width || 1;
+        const conflictLength = conflictPlant.length ?? conflictDefaultSize;
+        const conflictWidth = conflictPlant.width ?? conflictDefaultSize;
+
         setError(
-          `⚠️ Collision détectée ! Cette position entre en conflit avec une autre plante. Veuillez choisir une autre position.`
+          `⚠️ Collision détectée ! Cette position entre en conflit avec la plante "${conflictName}" située à (${
+            conflictPlant.pos_x
+          }m, ${
+            conflictPlant.pos_y
+          }m) avec des dimensions de ${conflictLength.toFixed(
+            1
+          )}m × ${conflictWidth.toFixed(
+            1
+          )}m. Veuillez choisir une autre position.`
         );
       } else {
         setError(
@@ -376,7 +593,17 @@ export default function AddPlantToGardenPage({
       return;
     }
 
-    const requestData = {
+    const requestData: {
+      trefle_plant_id: number;
+      status_id: number;
+      garden_id: number;
+      pos_x: number;
+      pos_y: number;
+      planted_on: string;
+      notes: string;
+      length?: number;
+      width?: number;
+    } = {
       trefle_plant_id: treflePlantId,
       status_id: statusId,
       garden_id: Number(gardenId),
@@ -385,6 +612,14 @@ export default function AddPlantToGardenPage({
       planted_on: plantedOn,
       notes: notes || "",
     };
+
+    // Ajouter length et width si fournis
+    if (plantLength !== "") {
+      requestData.length = Number(plantLength);
+    }
+    if (plantWidth !== "") {
+      requestData.width = Number(plantWidth);
+    }
 
     console.log("✓ Validation OK");
     console.log("📤 Données envoyées au serveur:", requestData);
@@ -732,23 +967,37 @@ export default function AddPlantToGardenPage({
               <div className="relative border border-gray-300 dark:border-zinc-600 rounded-lg overflow-hidden bg-white dark:bg-zinc-800">
                 <canvas
                   ref={positionCanvasRef}
-                  width={Math.min(600, garden.width * 20)}
-                  height={Math.min(400, garden.height * 20)}
                   onClick={(e) => {
                     const canvas = positionCanvasRef.current;
                     if (!canvas || !garden) return;
 
                     const rect = canvas.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
-                    const y = e.clientY - rect.top;
+                    // Coordonnées du clic par rapport au canvas (en pixels de l'écran)
+                    const clickX = e.clientX - rect.left;
+                    const clickY = e.clientY - rect.top;
 
-                    // Convertir les pixels en mètres
-                    const scaleX = garden.width / canvas.width;
-                    const scaleY = garden.height / canvas.height;
-                    let newX = Math.max(0, Math.min(x * scaleX, garden.width));
-                    let newY = Math.max(0, Math.min(y * scaleY, garden.height));
+                    // Le canvas peut être redimensionné par CSS, on doit tenir compte du ratio
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
 
-                    // Aligner le centre sur la grille (snap aux intersections)
+                    // Convertir les coordonnées du clic en pixels du canvas
+                    const canvasClickX = clickX * scaleX;
+                    const canvasClickY = clickY * scaleY;
+
+                    // Le jardin est positionné avec un offset (margin)
+                    const margin = 20;
+                    const gardenOffsetX = margin;
+                    const gardenOffsetY = margin;
+
+                    // Soustraire l'offset pour obtenir la position relative au jardin
+                    const relativeX = canvasClickX - gardenOffsetX;
+                    const relativeY = canvasClickY - gardenOffsetY;
+
+                    // Convertir les pixels du jardin en mètres (SCALE = 10 pixels par mètre)
+                    let newX = relativeX / SCALE;
+                    let newY = relativeY / SCALE;
+
+                    // Aligner sur la grille (snap aux intersections)
                     const gridStep = 1; // 1 mètre
                     newX = Math.round(newX / gridStep) * gridStep;
                     newY = Math.round(newY / gridStep) * gridStep;
@@ -759,9 +1008,59 @@ export default function AddPlantToGardenPage({
 
                     setPosX(newX);
                     setPosY(newY);
+                    setHoverX(null);
+                    setHoverY(null);
+                  }}
+                  onMouseMove={(e) => {
+                    const canvas = positionCanvasRef.current;
+                    if (!canvas || !garden) return;
+
+                    const rect = canvas.getBoundingClientRect();
+                    const mouseX = e.clientX - rect.left;
+                    const mouseY = e.clientY - rect.top;
+
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
+
+                    const canvasMouseX = mouseX * scaleX;
+                    const canvasMouseY = mouseY * scaleY;
+
+                    const margin = 20;
+                    const relativeX = canvasMouseX - margin;
+                    const relativeY = canvasMouseY - margin;
+
+                    let hoverXValue = relativeX / SCALE;
+                    let hoverYValue = relativeY / SCALE;
+
+                    // Aligner sur la grille
+                    const gridStep = 1;
+                    hoverXValue = Math.round(hoverXValue / gridStep) * gridStep;
+                    hoverYValue = Math.round(hoverYValue / gridStep) * gridStep;
+
+                    // Vérifier si dans les limites du jardin
+                    if (
+                      hoverXValue >= 0 &&
+                      hoverXValue <= garden.width &&
+                      hoverYValue >= 0 &&
+                      hoverYValue <= garden.height
+                    ) {
+                      setHoverX(hoverXValue);
+                      setHoverY(hoverYValue);
+                    } else {
+                      setHoverX(null);
+                      setHoverY(null);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    setHoverX(null);
+                    setHoverY(null);
                   }}
                   className="w-full cursor-crosshair"
-                  style={{ maxWidth: "100%", height: "auto" }}
+                  style={{
+                    maxWidth: "100%",
+                    height: "auto",
+                    touchAction: "none",
+                  }}
                 />
               </div>
               <div className="mt-2 grid grid-cols-2 gap-4">
@@ -778,11 +1077,12 @@ export default function AddPlantToGardenPage({
                     step="1"
                     min="0"
                     max={garden.width}
-                    value={posX}
-                    onChange={(e) =>
-                      setPosX(Math.round(Number(e.target.value)))
-                    }
-                    required
+                    value={posX >= 0 ? posX : ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setPosX(value === "" ? -1 : Math.round(Number(value)));
+                    }}
+                    placeholder="Cliquez sur le plan"
                     className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
                   />
                   <p className="mt-1 text-xs text-gray-500">
@@ -802,11 +1102,12 @@ export default function AddPlantToGardenPage({
                     step="1"
                     min="0"
                     max={garden.height}
-                    value={posY}
-                    onChange={(e) =>
-                      setPosY(Math.round(Number(e.target.value)))
-                    }
-                    required
+                    value={posY >= 0 ? posY : ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setPosY(value === "" ? -1 : Math.round(Number(value)));
+                    }}
+                    placeholder="Cliquez sur le plan"
                     className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
                   />
                   <p className="mt-1 text-xs text-gray-500">
@@ -833,9 +1134,12 @@ export default function AddPlantToGardenPage({
                   step="1"
                   min="0"
                   max={100}
-                  value={posX}
-                  onChange={(e) => setPosX(Math.round(Number(e.target.value)))}
-                  required
+                  value={posX >= 0 ? posX : ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPosX(value === "" ? -1 : Math.round(Number(value)));
+                  }}
+                  placeholder="Cliquez sur le plan"
                   className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
                 />
               </div>
@@ -853,14 +1157,81 @@ export default function AddPlantToGardenPage({
                   step="1"
                   min="0"
                   max={100}
-                  value={posY}
-                  onChange={(e) => setPosY(Math.round(Number(e.target.value)))}
-                  required
+                  value={posY >= 0 ? posY : ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPosY(value === "" ? -1 : Math.round(Number(value)));
+                  }}
+                  placeholder="Cliquez sur le plan"
                   className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
                 />
               </div>
             </>
           )}
+
+          {/* Dimensions personnalisées */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Dimensions de la rangée (optionnel)
+            </label>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+              Laissez vide pour utiliser les dimensions par défaut de la plante.
+              Par exemple, pour créer une ligne de 10m de tomates, définissez la
+              longueur à 10m.
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="plant_length"
+                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Longueur (m)
+                </label>
+                <input
+                  id="plant_length"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value={plantLength}
+                  onChange={(e) =>
+                    setPlantLength(
+                      e.target.value === "" ? "" : Number(e.target.value)
+                    )
+                  }
+                  placeholder="Longueur"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Dimension horizontale (axe X)
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="plant_width"
+                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Largeur (m)
+                </label>
+                <input
+                  id="plant_width"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value={plantWidth}
+                  onChange={(e) =>
+                    setPlantWidth(
+                      e.target.value === "" ? "" : Number(e.target.value)
+                    )
+                  }
+                  placeholder="Largeur"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                />
+                <p className="mt-1 text-xs text-gray-500">
+                  Dimension verticale (axe Y)
+                </p>
+              </div>
+            </div>
+          </div>
 
           <div>
             <label

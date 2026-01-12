@@ -17,6 +17,8 @@ interface GardenPlant {
   };
   pos_x: number;
   pos_y: number;
+  length?: number | null;
+  width?: number | null;
   planted_on: string;
   expected_harvest: string;
   notes: string;
@@ -48,6 +50,8 @@ export default function GardenCanvas({
 }: GardenCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const minimapRef = useRef<HTMLCanvasElement>(null);
+  const minimapContainerRef = useRef<HTMLDivElement>(null);
   const [selectedPlant, setSelectedPlant] = useState<number | null>(null);
   const [draggedPlant, setDraggedPlant] = useState<number | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(
@@ -58,11 +62,6 @@ export default function GardenCanvas({
     y: number;
   } | null>(null);
   const [zoom, setZoom] = useState<number>(1); // Niveau de zoom (1 = 100%)
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 }); // Position de déplacement
-  const [isPanning, setIsPanning] = useState<boolean>(false);
-  const [panStart, setPanStart] = useState<{ x: number; y: number } | null>(
-    null
-  );
   const [hoveredPlant, setHoveredPlant] = useState<GardenPlant | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState<{
     x: number;
@@ -96,8 +95,12 @@ export default function GardenCanvas({
     if (!canvas) return null;
 
     const rect = canvas.getBoundingClientRect();
-    const x = clientX - rect.left - pan.x;
-    const y = clientY - rect.top - pan.y;
+    const container = containerRef.current;
+    if (!container) return null;
+
+    // Prendre en compte le scroll du conteneur
+    const x = clientX - rect.left + container.scrollLeft;
+    const y = clientY - rect.top + container.scrollTop;
 
     return { x, y };
   };
@@ -113,9 +116,8 @@ export default function GardenCanvas({
     // Effacer le canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Appliquer la translation (pan)
+    // Ne pas appliquer de translation - toujours afficher tout le jardin
     ctx.save();
-    ctx.translate(pan.x, pan.y);
 
     // Dessiner le fond du jardin avec un gradient plus vibrant
     const gradient = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
@@ -126,10 +128,28 @@ export default function GardenCanvas({
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     // Dessiner la grille (lignes principales tous les 5 mètres)
-    const gridStep = 1; // 1 mètre
+    const gridStep = 1; // 1 mètre - correspond au snap des plantes
     const majorGridStep = 5; // 5 mètres pour les lignes principales
 
-    // Lignes principales (plus épaisses et visibles)
+    // Dessiner d'abord les lignes secondaires (plus fines) pour créer la grille de base
+    ctx.strokeStyle = "#c8f5d0";
+    ctx.lineWidth = 0.5 / zoom;
+    for (let i = 0; i <= width; i += gridStep) {
+      const x = metersToPixels(i);
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvasHeight);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= height; i += gridStep) {
+      const y = metersToPixels(i);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvasWidth, y);
+      ctx.stroke();
+    }
+
+    // Dessiner les lignes principales (plus épaisses et visibles) par-dessus
     ctx.strokeStyle = "#86efac";
     ctx.lineWidth = 2 / zoom;
     for (let i = 0; i <= width; i += majorGridStep) {
@@ -147,25 +167,15 @@ export default function GardenCanvas({
       ctx.stroke();
     }
 
-    // Lignes secondaires (plus fines mais visibles)
-    ctx.strokeStyle = "#a7f3d0";
-    ctx.lineWidth = 1 / zoom;
+    // Dessiner les points d'intersection pour mieux visualiser où placer les plantes
+    ctx.fillStyle = "#86efac";
     for (let i = 0; i <= width; i += gridStep) {
-      if (i % majorGridStep !== 0) {
+      for (let j = 0; j <= height; j += gridStep) {
         const x = metersToPixels(i);
+        const y = metersToPixels(j);
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvasHeight);
-        ctx.stroke();
-      }
-    }
-    for (let i = 0; i <= height; i += gridStep) {
-      if (i % majorGridStep !== 0) {
-        const y = metersToPixels(i);
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvasWidth, y);
-        ctx.stroke();
+        ctx.arc(x, y, 1.5 / zoom, 0, 2 * Math.PI);
+        ctx.fill();
       }
     }
 
@@ -181,30 +191,31 @@ export default function GardenCanvas({
 
     // Dessiner les plantes
     plants.forEach((plant) => {
-      // Si la plante est en cours de déplacement, utiliser la position de drag
-      let x, y;
-      if (draggedPlant === plant.id && dragPosition) {
-        x = dragPosition.x;
-        y = dragPosition.y;
-      } else {
-        x = metersToPixels(plant.pos_x);
-        y = metersToPixels(plant.pos_y);
-      }
-
       // Calculer la taille de la plante avec spacing
-      const plantWidth = plant.plant_id.width
-        ? metersToPixels(plant.plant_id.width)
-        : PLANT_SIZE * zoom;
-      const plantHeight = plant.plant_id.height
-        ? metersToPixels(plant.plant_id.height)
-        : PLANT_SIZE * zoom;
+      // PRIORITÉ : Utiliser length et width du garden_plant si définis, sinon les valeurs par défaut de la plante
+      const defaultSize = plant.plant_id.width
+        ? plant.plant_id.width
+        : PLANT_SIZE / SCALE; // Convertir PLANT_SIZE en mètres
+
+      // Utiliser les valeurs du garden_plant en priorité (même si null, on vérifie explicitement)
+      const plantLength =
+        plant.length !== null && plant.length !== undefined
+          ? plant.length
+          : defaultSize;
+      const plantWidth =
+        plant.width !== null && plant.width !== undefined
+          ? plant.width
+          : defaultSize;
+
+      const plantLengthPx = metersToPixels(plantLength);
+      const plantWidthPx = metersToPixels(plantWidth);
       const plantSpacing = plant.plant_id.spacing
         ? metersToPixels(plant.plant_id.spacing)
         : metersToPixels(0.1);
 
       // Zone totale occupée (plante + spacing de chaque côté)
-      const totalWidth = plantWidth + plantSpacing * 2;
-      const totalHeight = plantHeight + plantSpacing * 2;
+      const totalLength = plantLengthPx + plantSpacing * 2;
+      const totalWidth = plantWidthPx + plantSpacing * 2;
 
       // Couleur selon le statut ou par défaut (couleurs plus vives et contrastées)
       let color = "#22c55e"; // Vert plus vif
@@ -229,13 +240,38 @@ export default function GardenCanvas({
       ctx.shadowOffsetX = 2 / zoom;
       ctx.shadowOffsetY = 2 / zoom;
 
+      // Aligner les plantes sur la grille : ajuster pour que les bords correspondent aux lignes
+      // pos_x et pos_y sont le centre, on calcule le coin supérieur gauche aligné sur la grille
+      const gridStep = 1; // 1 mètre - correspond au pas de la grille
+      let plantCenterX, plantCenterY;
+
+      if (draggedPlant === plant.id && dragPosition) {
+        // Si en cours de déplacement, convertir la position de drag (en pixels) en mètres
+        plantCenterX = pixelsToMeters(dragPosition.x);
+        plantCenterY = pixelsToMeters(dragPosition.y);
+      } else {
+        plantCenterX = plant.pos_x;
+        plantCenterY = plant.pos_y;
+      }
+
+      // Calculer le coin supérieur gauche aligné sur la grille
+      // Le coin supérieur gauche = centre - (dimension / 2), arrondi à la grille
+      // Cela garantit que les bords de la plante correspondent aux lignes de la grille
+      const topLeftX =
+        Math.floor((plantCenterX - plantLength / 2) / gridStep) * gridStep;
+      const topLeftY =
+        Math.floor((plantCenterY - plantWidth / 2) / gridStep) * gridStep;
+
+      const plantX = metersToPixels(topLeftX);
+      const plantY = metersToPixels(topLeftY);
+
       // Dessiner la zone totale occupée (rectangle avec spacing) - plus visible
       ctx.fillStyle = color + "60"; // 60 = 37.5% d'opacité pour plus de transparence
       ctx.fillRect(
-        x - totalWidth / 2,
-        y - totalHeight / 2,
-        totalWidth,
-        totalHeight
+        plantX - plantSpacing,
+        plantY - plantSpacing,
+        totalLength,
+        totalWidth
       );
 
       // Dessiner la bordure de la zone avec style amélioré
@@ -243,10 +279,10 @@ export default function GardenCanvas({
       ctx.lineWidth = 1.5 / zoom;
       ctx.setLineDash([]);
       ctx.strokeRect(
-        x - totalWidth / 2,
-        y - totalHeight / 2,
-        totalWidth,
-        totalHeight
+        plantX - plantSpacing,
+        plantY - plantSpacing,
+        totalLength,
+        totalWidth
       );
 
       // Ombre pour la plante principale
@@ -256,32 +292,23 @@ export default function GardenCanvas({
       ctx.shadowOffsetY = 2 / zoom;
 
       // Dessiner la zone de la plante elle-même (sans spacing) avec gradient
+      // Utiliser un rectangle basé sur length et width, aligné sur la grille
       const plantGradient = ctx.createLinearGradient(
-        x - plantWidth / 2,
-        y - plantHeight / 2,
-        x + plantWidth / 2,
-        y + plantHeight / 2
+        plantX,
+        plantY,
+        plantX + plantLengthPx,
+        plantY + plantWidthPx
       );
       plantGradient.addColorStop(0, color);
       plantGradient.addColorStop(1, borderColor);
       ctx.fillStyle = plantGradient;
-      ctx.fillRect(
-        x - plantWidth / 2,
-        y - plantHeight / 2,
-        plantWidth,
-        plantHeight
-      );
+      ctx.fillRect(plantX, plantY, plantLengthPx, plantWidthPx);
 
       // Bordure de la plante plus épaisse et visible
       ctx.strokeStyle = borderColor;
       ctx.lineWidth = 2.5 / zoom;
       ctx.setLineDash([]);
-      ctx.strokeRect(
-        x - plantWidth / 2,
-        y - plantHeight / 2,
-        plantWidth,
-        plantHeight
-      );
+      ctx.strokeRect(plantX, plantY, plantLengthPx, plantWidthPx);
 
       // Réinitialiser l'ombre
       ctx.shadowColor = "transparent";
@@ -292,10 +319,10 @@ export default function GardenCanvas({
         ctx.lineWidth = 4 / zoom;
         ctx.setLineDash([8 / zoom, 4 / zoom]);
         ctx.strokeRect(
-          x - totalWidth / 2 - 3 / zoom,
-          y - totalHeight / 2 - 3 / zoom,
-          totalWidth + 6 / zoom,
-          totalHeight + 6 / zoom
+          plantX - plantSpacing - 3 / zoom,
+          plantY - plantSpacing - 3 / zoom,
+          totalLength + 6 / zoom,
+          totalWidth + 6 / zoom
         );
         ctx.setLineDash([]);
       }
@@ -306,35 +333,56 @@ export default function GardenCanvas({
         ctx.lineWidth = 3 / zoom;
         ctx.setLineDash([6 / zoom, 3 / zoom]);
         ctx.strokeRect(
-          x - totalWidth / 2 - 6 / zoom,
-          y - totalHeight / 2 - 6 / zoom,
-          totalWidth + 12 / zoom,
-          totalHeight + 12 / zoom
+          plantX - plantSpacing - 6 / zoom,
+          plantY - plantSpacing - 6 / zoom,
+          totalLength + 12 / zoom,
+          totalWidth + 12 / zoom
         );
         ctx.setLineDash([]);
       }
 
-      // Dessiner le nom de la plante (seulement si zoom suffisant)
+      // Dessiner le nom de la plante et ses dimensions (seulement si zoom suffisant)
       if (zoom >= 0.5) {
         const displayName =
           plant.plant_id.name.length > 12
             ? plant.plant_id.name.substring(0, 12) + "..."
             : plant.plant_id.name;
 
+        // Formater les dimensions
+        const dimensionsText = `${plantLength.toFixed(
+          1
+        )}m × ${plantWidth.toFixed(1)}m`;
+
         // Mesurer le texte
-        ctx.font = `${Math.max(8, 10 * zoom)}px Arial`;
+        const fontSize = Math.max(8, 10 * zoom);
+        ctx.font = `${fontSize}px Arial`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        const textMetrics = ctx.measureText(displayName);
-        const textWidth = textMetrics.width;
-        const textHeight = Math.max(8, 10 * zoom);
+
+        // Mesurer le nom
+        const nameMetrics = ctx.measureText(displayName);
+        const nameWidth = nameMetrics.width;
+
+        // Mesurer les dimensions
+        ctx.font = `${Math.max(7, 8 * zoom)}px Arial`;
+        const dimMetrics = ctx.measureText(dimensionsText);
+        const dimWidth = dimMetrics.width;
+
+        // Largeur totale du texte
+        const textWidth = Math.max(nameWidth, dimWidth);
+        const lineHeight = fontSize * 1.2;
+        const textHeight = fontSize + lineHeight; // Nom + dimensions
+
+        // Position du texte au centre de la plante (pas au coin)
+        const textX = plantX + plantLengthPx / 2;
+        const textY = plantY + plantWidthPx / 2;
 
         // Dessiner un fond avec bordure pour le texte (plus visible)
         const padding = 6 / zoom;
         ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
         ctx.fillRect(
-          x - textWidth / 2 - padding,
-          y - textHeight / 2 - padding / 2,
+          textX - textWidth / 2 - padding,
+          textY - textHeight / 2 - padding / 2,
           textWidth + padding * 2,
           textHeight + padding
         );
@@ -343,19 +391,26 @@ export default function GardenCanvas({
         ctx.strokeStyle = "rgba(0, 0, 0, 0.2)";
         ctx.lineWidth = 1 / zoom;
         ctx.strokeRect(
-          x - textWidth / 2 - padding,
-          y - textHeight / 2 - padding / 2,
+          textX - textWidth / 2 - padding,
+          textY - textHeight / 2 - padding / 2,
           textWidth + padding * 2,
           textHeight + padding
         );
 
-        // Dessiner le texte avec ombre pour plus de lisibilité
+        // Dessiner le nom avec ombre pour plus de lisibilité
         ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
         ctx.shadowBlur = 2 / zoom;
         ctx.shadowOffsetX = 1 / zoom;
         ctx.shadowOffsetY = 1 / zoom;
+        ctx.font = `${fontSize}px Arial`;
         ctx.fillStyle = "#1f2937";
-        ctx.fillText(displayName, x, y);
+        ctx.fillText(displayName, textX, textY - lineHeight / 2);
+
+        // Dessiner les dimensions
+        ctx.font = `${Math.max(7, 8 * zoom)}px Arial`;
+        ctx.fillStyle = "#4b5563";
+        ctx.fillText(dimensionsText, textX, textY + lineHeight / 2);
+
         ctx.shadowColor = "transparent";
       }
     });
@@ -369,11 +424,11 @@ export default function GardenCanvas({
     width,
     height,
     zoom,
-    pan,
     hoveredPlant,
     canvasWidth,
     canvasHeight,
     metersToPixels,
+    pixelsToMeters,
   ]);
 
   // Obtenir la plante à une position donnée (coordonnées canvas)
@@ -381,17 +436,35 @@ export default function GardenCanvas({
     for (const plant of plants) {
       const plantX = metersToPixels(plant.pos_x);
       const plantY = metersToPixels(plant.pos_y);
-      const plantWidth = plant.plant_id.width
-        ? metersToPixels(plant.plant_id.width)
-        : PLANT_SIZE * zoom;
-      const plantHeight = plant.plant_id.height
-        ? metersToPixels(plant.plant_id.height)
-        : PLANT_SIZE * zoom;
 
-      const left = plantX - plantWidth / 2;
-      const right = plantX + plantWidth / 2;
-      const top = plantY - plantHeight / 2;
-      const bottom = plantY + plantHeight / 2;
+      // PRIORITÉ : Utiliser length et width du garden_plant si définis, sinon les valeurs par défaut de la plante
+      const defaultSize = plant.plant_id.width
+        ? plant.plant_id.width
+        : PLANT_SIZE / SCALE;
+
+      // Utiliser les valeurs du garden_plant en priorité (même si null, on vérifie explicitement)
+      const plantLength =
+        plant.length !== null && plant.length !== undefined
+          ? plant.length
+          : defaultSize;
+      const plantWidth =
+        plant.width !== null && plant.width !== undefined
+          ? plant.width
+          : defaultSize;
+
+      const plantLengthPx = metersToPixels(plantLength);
+      const plantWidthPx = metersToPixels(plantWidth);
+      const plantSpacing = plant.plant_id.spacing
+        ? metersToPixels(plant.plant_id.spacing)
+        : metersToPixels(0.1);
+      const totalLength = plantLengthPx + plantSpacing * 2;
+      const totalWidth = plantWidthPx + plantSpacing * 2;
+
+      // Vérifier si le point est dans le rectangle
+      const left = plantX - totalLength / 2;
+      const right = plantX + totalLength / 2;
+      const top = plantY - totalWidth / 2;
+      const bottom = plantY + totalWidth / 2;
 
       if (x >= left && x <= right && y >= top && y <= bottom) {
         return plant;
@@ -402,7 +475,7 @@ export default function GardenCanvas({
 
   // Gérer le clic sur le canvas
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isPanning || draggedPlant !== null) return;
+    if (draggedPlant !== null) return;
 
     const coords = getCanvasCoordinates(e.clientX, e.clientY);
     if (!coords) return;
@@ -423,13 +496,6 @@ export default function GardenCanvas({
     const coords = getCanvasCoordinates(e.clientX, e.clientY);
     if (!coords) return;
 
-    // Si on maintient la barre d'espace ou le clic droit, activer le pan
-    if (e.button === 2 || e.shiftKey) {
-      setIsPanning(true);
-      setPanStart({ x: e.clientX, y: e.clientY });
-      return;
-    }
-
     if (!editable) return;
 
     const plant = getPlantAtPosition(coords.x, coords.y);
@@ -447,18 +513,8 @@ export default function GardenCanvas({
 
   // Gérer le mouvement de la souris
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    // Gérer le pan (déplacement)
-    if (isPanning && panStart) {
-      const deltaX = e.clientX - panStart.x;
-      const deltaY = e.clientY - panStart.y;
-      setPan({
-        x: pan.x + deltaX,
-        y: pan.y + deltaY,
-      });
-      setPanStart({ x: e.clientX, y: e.clientY });
-      draw();
-      return;
-    }
+    // Le pan n'est plus utilisé pour le canvas principal - tout est toujours visible
+    // Le pan est uniquement utilisé pour la minimap
 
     // Gérer le drag de plante
     if (editable && draggedPlant !== null && dragOffset !== null) {
@@ -504,12 +560,11 @@ export default function GardenCanvas({
             // Position de la plante en pixels canvas (avec zoom)
             const plantX = metersToPixels(plant.pos_x);
             const plantY = metersToPixels(plant.pos_y);
-            // Position écran = position du canvas dans le viewport + position de la plante + pan + scroll
-            // Le canvas a un transform translate avec pan, donc on doit l'ajouter
+            // Position écran = position du canvas dans le viewport + position de la plante - scroll
             const scrollLeft = scrollContainer.scrollLeft;
             const scrollTop = scrollContainer.scrollTop;
-            const screenX = canvasRect.left + plantX + pan.x - scrollLeft;
-            const screenY = canvasRect.top + plantY + pan.y - scrollTop;
+            const screenX = canvasRect.left + plantX - scrollLeft;
+            const screenY = canvasRect.top + plantY - scrollTop;
             setTooltipPosition({
               x: screenX,
               y: screenY,
@@ -531,8 +586,8 @@ export default function GardenCanvas({
           const plantY = metersToPixels(plant.pos_y);
           const scrollLeft = scrollContainer.scrollLeft;
           const scrollTop = scrollContainer.scrollTop;
-          const screenX = canvasRect.left + plantX + pan.x - scrollLeft;
-          const screenY = canvasRect.top + plantY + pan.y - scrollTop;
+          const screenX = canvasRect.left + plantX - scrollLeft;
+          const screenY = canvasRect.top + plantY - scrollTop;
           setTooltipPosition({
             x: screenX,
             y: screenY,
@@ -546,11 +601,7 @@ export default function GardenCanvas({
 
   // Gérer la fin du drag
   const handleMouseUp = async () => {
-    if (isPanning) {
-      setIsPanning(false);
-      setPanStart(null);
-      return;
-    }
+    // Le pan n'est plus utilisé pour le canvas principal
 
     if (!editable || draggedPlant === null || dragOffset === null) return;
 
@@ -580,30 +631,6 @@ export default function GardenCanvas({
     }
   };
 
-  // Gérer le zoom avec la molette
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    // Ne zoomer que si Ctrl (ou Cmd sur Mac) est pressé
-    if (!e.ctrlKey && !e.metaKey) {
-      return; // Laisser le scroll normal fonctionner
-    }
-
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    const newZoom = Math.max(0.1, Math.min(5, zoom * delta));
-
-    if (newZoom !== zoom) {
-      const coords = getCanvasCoordinates(e.clientX, e.clientY);
-      if (coords) {
-        // Zoom vers le point de la souris
-        const zoomFactor = newZoom / zoom;
-        const newPanX = pan.x - coords.x * (zoomFactor - 1);
-        const newPanY = pan.y - coords.y * (zoomFactor - 1);
-        setPan({ x: newPanX, y: newPanY });
-      }
-      setZoom(newZoom);
-    }
-  };
-
   // Fonctions de contrôle du zoom
   const handleZoomIn = () => {
     const newZoom = Math.min(5, zoom * 1.2);
@@ -617,13 +644,206 @@ export default function GardenCanvas({
 
   const handleResetZoom = () => {
     setZoom(1);
-    setPan({ x: 0, y: 0 });
+    // Réinitialiser le scroll du conteneur
+    if (containerRef.current) {
+      containerRef.current.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+    }
   };
+
+  // Dessiner la minimap
+  const drawMinimap = useCallback(() => {
+    const minimapCanvas = minimapRef.current;
+    if (!minimapCanvas) return;
+
+    const ctx = minimapCanvas.getContext("2d");
+    if (!ctx) return;
+
+    // Taille de la minimap (fixe, par exemple 200x200)
+    const minimapSize = 200;
+    const minimapScale = Math.min(
+      minimapSize / (width * SCALE),
+      minimapSize / (height * SCALE)
+    );
+
+    minimapCanvas.width = minimapSize;
+    minimapCanvas.height = height * SCALE * minimapScale;
+
+    // Fond
+    ctx.fillStyle = "#f0fdf4";
+    ctx.fillRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+
+    // Dessiner la grille simplifiée
+    ctx.strokeStyle = "#c8f5d0";
+    ctx.lineWidth = 0.5;
+    const gridStep = 5; // Lignes tous les 5 mètres
+    for (let i = 0; i <= width; i += gridStep) {
+      const x = i * SCALE * minimapScale;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, minimapCanvas.height);
+      ctx.stroke();
+    }
+    for (let i = 0; i <= height; i += gridStep) {
+      const y = i * SCALE * minimapScale;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(minimapCanvas.width, y);
+      ctx.stroke();
+    }
+
+    // Dessiner les plantes (simplifiées)
+    plants.forEach((plant) => {
+      const defaultSize = plant.plant_id.width
+        ? plant.plant_id.width
+        : PLANT_SIZE / SCALE;
+      const plantLength =
+        plant.length !== null && plant.length !== undefined
+          ? plant.length
+          : defaultSize;
+      const plantWidth =
+        plant.width !== null && plant.width !== undefined
+          ? plant.width
+          : defaultSize;
+
+      const gridStep = 1;
+      const plantCenterX = plant.pos_x;
+      const plantCenterY = plant.pos_y;
+      const topLeftX =
+        Math.floor((plantCenterX - plantLength / 2) / gridStep) * gridStep;
+      const topLeftY =
+        Math.floor((plantCenterY - plantWidth / 2) / gridStep) * gridStep;
+
+      const x = topLeftX * SCALE * minimapScale;
+      const y = topLeftY * SCALE * minimapScale;
+      const w = plantLength * SCALE * minimapScale;
+      const h = plantWidth * SCALE * minimapScale;
+
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, y, w, h);
+    });
+
+    // Dessiner le rectangle de la zone visible (viewport)
+    const container = containerRef.current;
+    if (container) {
+      const containerRect = container.getBoundingClientRect();
+      const viewportWidth = containerRect.width;
+      const viewportHeight = containerRect.height;
+
+      // Calculer la position et la taille du viewport sur la minimap
+      // Utiliser le scroll du conteneur pour déterminer la zone visible
+      const scrollLeft = container.scrollLeft;
+      const scrollTop = container.scrollTop;
+
+      // Convertir la position du scroll en position dans le jardin
+      const scrollXInMeters = scrollLeft / (SCALE * zoom);
+      const scrollYInMeters = scrollTop / (SCALE * zoom);
+
+      const viewportX = scrollXInMeters * SCALE * minimapScale;
+      const viewportY = scrollYInMeters * SCALE * minimapScale;
+      const viewportW = (viewportWidth / (SCALE * zoom)) * minimapScale;
+      const viewportH = (viewportHeight / (SCALE * zoom)) * minimapScale;
+
+      // Limiter le viewport aux limites du jardin
+      const clampedX = Math.max(
+        0,
+        Math.min(viewportX, minimapCanvas.width - viewportW)
+      );
+      const clampedY = Math.max(
+        0,
+        Math.min(viewportY, minimapCanvas.height - viewportH)
+      );
+      const clampedW = Math.min(viewportW, minimapCanvas.width - clampedX);
+      const clampedH = Math.min(viewportH, minimapCanvas.height - clampedY);
+
+      // Dessiner une ombre pour le rectangle du viewport (pour plus de visibilité)
+      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+
+      // Fond semi-transparent pour le viewport (plus opaque pour plus de visibilité)
+      ctx.fillStyle = "rgba(59, 130, 246, 0.3)";
+      ctx.fillRect(clampedX, clampedY, clampedW, clampedH);
+
+      // Réinitialiser l'ombre
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Bordure épaisse et visible pour le viewport
+      ctx.strokeStyle = "#2563eb"; // Bleu plus foncé
+      ctx.lineWidth = 3;
+      ctx.setLineDash([]);
+      ctx.strokeRect(clampedX, clampedY, clampedW, clampedH);
+
+      // Bordure intérieure blanche pour plus de contraste
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(clampedX + 1, clampedY + 1, clampedW - 2, clampedH - 2);
+    }
+
+    // Bordure du jardin
+    ctx.strokeStyle = "#16a34a";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+  }, [width, height, plants, zoom]);
 
   // Redessiner quand les données changent
   useEffect(() => {
     draw();
-  }, [draw]);
+    drawMinimap();
+  }, [draw, drawMinimap]);
+
+  // Gérer le clic sur la minimap pour naviguer
+  const handleMinimapClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const minimapCanvas = minimapRef.current;
+    const container = containerRef.current;
+    if (!minimapCanvas || !container) return;
+
+    const rect = minimapCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const minimapSize = 200;
+    const minimapScale = Math.min(
+      minimapSize / (width * SCALE),
+      minimapSize / (height * SCALE)
+    );
+
+    // Convertir la position du clic en position du jardin
+    const gardenX = x / (SCALE * minimapScale);
+    const gardenY = y / (SCALE * minimapScale);
+
+    // Calculer le scroll pour centrer cette position dans le viewport
+    const containerRect = container.getBoundingClientRect();
+    const viewportWidth = containerRect.width;
+    const viewportHeight = containerRect.height;
+
+    // Position en pixels du canvas
+    const targetXPx = gardenX * SCALE * zoom;
+    const targetYPx = gardenY * SCALE * zoom;
+
+    // Centrer cette position dans le viewport
+    const scrollX = targetXPx - viewportWidth / 2;
+    const scrollY = targetYPx - viewportHeight / 2;
+
+    // Appliquer le scroll
+    container.scrollTo({
+      left: Math.max(
+        0,
+        Math.min(scrollX, container.scrollWidth - viewportWidth)
+      ),
+      top: Math.max(
+        0,
+        Math.min(scrollY, container.scrollHeight - viewportHeight)
+      ),
+      behavior: "smooth",
+    });
+  };
 
   return (
     <div className="w-full px-4 py-4">
@@ -667,60 +887,70 @@ export default function GardenCanvas({
             </div>
           </div>
         </div>
-        <div
-          className="relative overflow-auto border border-gray-200 dark:border-zinc-600"
-          style={{ maxHeight: "600px" }}
-        >
-          {/* Overlay de chargement */}
-          {isMoving && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black bg-opacity-20 backdrop-blur-sm">
-              <div className="rounded-lg bg-white px-4 py-3 shadow-lg dark:bg-zinc-800">
-                <div className="flex items-center gap-3">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Déplacement en cours...
-                  </span>
+        <div className="flex gap-4">
+          <div
+            ref={containerRef}
+            className="relative flex-1 overflow-auto border border-gray-200 dark:border-zinc-600"
+            style={{ maxHeight: "600px" }}
+          >
+            {/* Overlay de chargement */}
+            {isMoving && (
+              <div className="absolute inset-0 z-50 flex items-center justify-center bg-black bg-opacity-20 backdrop-blur-sm">
+                <div className="rounded-lg bg-white px-4 py-3 shadow-lg dark:bg-zinc-800">
+                  <div className="flex items-center gap-3">
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Déplacement en cours...
+                    </span>
+                  </div>
                 </div>
               </div>
+            )}
+            <canvas
+              ref={canvasRef}
+              width={canvasWidth}
+              height={canvasHeight}
+              onClick={handleCanvasClick}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={() => {
+                // Réinitialiser le drag si la souris quitte le canvas
+                if (draggedPlant !== null) {
+                  setDraggedPlant(null);
+                  setDragOffset(null);
+                  setDragPosition(null);
+                }
+                setHoveredPlant(null);
+                setTooltipPosition(null);
+                draw();
+              }}
+              onContextMenu={(e) => e.preventDefault()} // Empêcher le menu contextuel
+              className={`border border-gray-200 dark:border-zinc-600 ${
+                editable ? "cursor-pointer" : "cursor-default"
+              }`}
+              style={{
+                display: "block",
+              }}
+            />
+          </div>
+          {/* Minimap */}
+          <div className="flex flex-col gap-2">
+            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+              Minimap
             </div>
-          )}
-          <canvas
-            ref={canvasRef}
-            width={canvasWidth}
-            height={canvasHeight}
-            onClick={handleCanvasClick}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onWheel={handleWheel}
-            onMouseLeave={() => {
-              // Réinitialiser le drag si la souris quitte le canvas
-              if (draggedPlant !== null) {
-                setDraggedPlant(null);
-                setDragOffset(null);
-                setDragPosition(null);
-              }
-              if (isPanning) {
-                setIsPanning(false);
-                setPanStart(null);
-              }
-              setHoveredPlant(null);
-              setTooltipPosition(null);
-              draw();
-            }}
-            onContextMenu={(e) => e.preventDefault()} // Empêcher le menu contextuel
-            className={`border border-gray-200 dark:border-zinc-600 ${
-              isPanning
-                ? "cursor-grabbing"
-                : editable
-                ? "cursor-pointer"
-                : "cursor-default"
-            }`}
-            style={{
-              display: "block",
-              transform: `translate(${pan.x}px, ${pan.y}px)`,
-            }}
-          />
+            <div
+              ref={minimapContainerRef}
+              className="relative border border-gray-300 bg-white dark:border-zinc-600 dark:bg-zinc-700"
+            >
+              <canvas
+                ref={minimapRef}
+                onClick={handleMinimapClick}
+                className="cursor-pointer"
+                style={{ display: "block" }}
+              />
+            </div>
+          </div>
         </div>
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
@@ -728,7 +958,7 @@ export default function GardenCanvas({
               Échelle: 1m = {Math.round(SCALE * zoom)}px | Dimensions: {width}m
               × {height}m
             </div>
-            <div>Ctrl + Molette pour zoomer | Shift + Clic pour déplacer</div>
+            <div>Shift + Clic pour déplacer</div>
           </div>
           {/* Légende des statuts */}
           <div className="flex flex-wrap items-center gap-4 rounded-md bg-gray-50 px-3 py-2 dark:bg-zinc-700">
@@ -781,6 +1011,24 @@ export default function GardenCanvas({
                 Type: {hoveredPlant.plant_id.type_id.name}
               </div>
             )}
+            <div className="text-xs text-gray-300">
+              Dimensions:{" "}
+              {(() => {
+                // PRIORITÉ : Utiliser length et width du garden_plant si définis
+                const defaultSize = hoveredPlant.plant_id.width || 1;
+                const length =
+                  hoveredPlant.length !== null &&
+                  hoveredPlant.length !== undefined
+                    ? hoveredPlant.length
+                    : defaultSize;
+                const width =
+                  hoveredPlant.width !== null &&
+                  hoveredPlant.width !== undefined
+                    ? hoveredPlant.width
+                    : defaultSize;
+                return `${length.toFixed(1)}m × ${width.toFixed(1)}m`;
+              })()}
+            </div>
             <div className="text-xs text-gray-300">
               Position: ({Math.round(hoveredPlant.pos_x)}m,{" "}
               {Math.round(hoveredPlant.pos_y)}m)

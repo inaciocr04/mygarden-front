@@ -34,6 +34,8 @@ interface GardenPlant {
   };
   pos_x: number;
   pos_y: number;
+  length?: number | null;
+  width?: number | null;
   planted_on: string;
   expected_harvest: string;
   notes: string;
