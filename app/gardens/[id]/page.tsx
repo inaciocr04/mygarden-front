@@ -83,6 +83,25 @@ export default function GardenDetailPage({
   const serverPlants = plantsResponse?.garden_plants || [];
   const [localPlants, setLocalPlants] = useState<GardenPlant[] | null>(null);
 
+  // État pour le modal d'édition
+  const [editingPlant, setEditingPlant] = useState<GardenPlant | null>(null);
+  const [editFormData, setEditFormData] = useState<{
+    pos_x: number;
+    pos_y: number;
+    planted_on: string;
+    notes: string;
+    status_id: number;
+    length: number | "";
+    width: number | "";
+  } | null>(null);
+
+  // Récupérer les statuts pour le formulaire
+  const { data: statusesData } = useFetch(`${API_URL}/api/statuses`);
+  const statusesResponse = statusesData as {
+    statuses: { id: number; name: string }[];
+  } | null;
+  const statuses = statusesResponse?.statuses || [];
+
   // Utiliser les données locales si disponibles, sinon les données du serveur
   const gardenPlants = localPlants ?? serverPlants;
 
@@ -147,6 +166,65 @@ export default function GardenDetailPage({
       window.location.reload();
     } catch {
       alert("Erreur lors de la suppression de la plante");
+    }
+  };
+
+  // Ouvrir le modal d'édition
+  const handleEditPlant = (plant: GardenPlant) => {
+    setEditingPlant(plant);
+    setEditFormData({
+      pos_x: plant.pos_x,
+      pos_y: plant.pos_y,
+      planted_on: plant.planted_on.split("T")[0], // Format YYYY-MM-DD
+      notes: plant.notes || "",
+      status_id: plant.status_id?.id || 0,
+      length: plant.length ?? "",
+      width: plant.width ?? "",
+    });
+  };
+
+  // Sauvegarder les modifications
+  const handleSavePlant = async () => {
+    if (!editingPlant || !editFormData || !gardenId) return;
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/garden/${gardenId}/plants/${editingPlant.id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+          body: JSON.stringify({
+            pos_x: editFormData.pos_x,
+            pos_y: editFormData.pos_y,
+            planted_on: editFormData.planted_on,
+            notes: editFormData.notes,
+            status_id: editFormData.status_id,
+            length: editFormData.length !== "" ? editFormData.length : null,
+            width: editFormData.width !== "" ? editFormData.width : null,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        alert(
+          errorData.message ||
+            errorData.error ||
+            "Erreur lors de la modification"
+        );
+        return;
+      }
+
+      // Fermer le modal et recharger les plantes
+      setEditingPlant(null);
+      setEditFormData(null);
+      await reloadPlants();
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde:", error);
+      alert("Erreur lors de la sauvegarde des modifications");
     }
   };
 
@@ -270,6 +348,7 @@ export default function GardenDetailPage({
               height={garden.height}
               plants={gardenPlants}
               onPlantMove={handlePlantMove}
+              onPlantDoubleClick={handleEditPlant}
               editable={true}
             />
           </div>
@@ -363,12 +442,20 @@ export default function GardenDetailPage({
                         </div>
                       )}
                     </div>
-                    <button
-                      onClick={() => handleDeletePlant(gardenPlant.id)}
-                      className="ml-4 rounded-md bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
-                    >
-                      Retirer
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleEditPlant(gardenPlant)}
+                        className="rounded-md bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700"
+                      >
+                        Éditer
+                      </button>
+                      <button
+                        onClick={() => handleDeletePlant(gardenPlant.id)}
+                        className="rounded-md bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
+                      >
+                        Retirer
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -376,6 +463,186 @@ export default function GardenDetailPage({
           )}
         </div>
       </div>
+
+      {/* Modal d'édition */}
+      {editingPlant && editFormData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-800">
+            <h2 className="mb-4 text-2xl font-bold text-black dark:text-white">
+              Éditer {editingPlant.plant_id.name}
+            </h2>
+
+            <div className="space-y-4">
+              {/* Position */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Position X (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editFormData.pos_x}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        pos_x: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Position Y (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editFormData.pos_y}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        pos_y: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Dimensions */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Longueur (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editFormData.length}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        length:
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                    placeholder="Laisser vide pour utiliser la valeur par défaut"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Largeur (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editFormData.width}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        width:
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                    placeholder="Laisser vide pour utiliser la valeur par défaut"
+                  />
+                </div>
+              </div>
+
+              {/* Date de plantation */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Date de plantation
+                </label>
+                <input
+                  type="date"
+                  value={editFormData.planted_on}
+                  onChange={(e) =>
+                    setEditFormData({
+                      ...editFormData,
+                      planted_on: e.target.value,
+                    })
+                  }
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  La date de récolte prévue sera recalculée automatiquement
+                </p>
+              </div>
+
+              {/* Statut */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Statut
+                </label>
+                <select
+                  value={editFormData.status_id}
+                  onChange={(e) =>
+                    setEditFormData({
+                      ...editFormData,
+                      status_id: parseInt(e.target.value) || 0,
+                    })
+                  }
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                >
+                  <option value={0}>Sélectionner un statut</option>
+                  {statuses.map((status) => (
+                    <option key={status.id} value={status.id}>
+                      {status.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Notes
+                </label>
+                <textarea
+                  value={editFormData.notes}
+                  onChange={(e) =>
+                    setEditFormData({
+                      ...editFormData,
+                      notes: e.target.value,
+                    })
+                  }
+                  rows={4}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white"
+                  placeholder="Ajoutez des notes sur cette plante..."
+                />
+              </div>
+            </div>
+
+            {/* Boutons */}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setEditingPlant(null);
+                  setEditFormData(null);
+                }}
+                className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50 dark:border-zinc-600 dark:text-gray-300 dark:hover:bg-zinc-700"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleSavePlant}
+                className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+              >
+                Enregistrer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
