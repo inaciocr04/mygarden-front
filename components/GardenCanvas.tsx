@@ -48,6 +48,8 @@ export default function GardenCanvas({
 }: GardenCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const minimapRef = useRef<HTMLCanvasElement>(null);
+  const minimapContainerRef = useRef<HTMLDivElement>(null);
   const [selectedPlant, setSelectedPlant] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number>(1); // Niveau de zoom (1 = 100%)
   const [hoveredPlant, setHoveredPlant] = useState<GardenPlant | null>(null);
@@ -725,6 +727,105 @@ export default function GardenCanvas({
     }
   }, [isPanning, panStart, panStartScroll]);
 
+  // Dessiner la minimap
+  const drawMinimap = useCallback(() => {
+    const minimapCanvas = minimapRef.current;
+    const container = containerRef.current;
+    if (!minimapCanvas || !container) return;
+
+    const ctx = minimapCanvas.getContext("2d");
+    if (!ctx) return;
+
+    // Taille de la minimap (fixe)
+    const minimapWidth = 200;
+    const minimapHeight = 200;
+    minimapCanvas.width = minimapWidth;
+    minimapCanvas.height = minimapHeight;
+
+    // Ratio de réduction (utiliser les dimensions de base, pas avec zoom)
+    const scaleX = minimapWidth / baseCanvasWidth;
+    const scaleY = minimapHeight / baseCanvasHeight;
+
+    // Effacer
+    ctx.clearRect(0, 0, minimapWidth, minimapHeight);
+
+    // Fond blanc
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, minimapWidth, minimapHeight);
+
+    // Dessiner le jardin en miniature
+    ctx.fillStyle = "#dcfce7";
+    ctx.fillRect(0, 0, minimapWidth, minimapHeight);
+
+    // Dessiner les plantes en miniature (utiliser les coordonnées de base sans zoom)
+    plants.forEach((plant) => {
+      const defaultSize = plant.plant_id.width
+        ? plant.plant_id.width
+        : PLANT_SIZE / SCALE;
+
+      const plantLength =
+        plant.length !== null && plant.length !== undefined
+          ? plant.length
+          : defaultSize;
+      const plantWidth =
+        plant.width !== null && plant.width !== undefined
+          ? plant.width
+          : defaultSize;
+
+      const plantLengthPx = plantLength * SCALE;
+      const plantWidthPx = plantWidth * SCALE;
+
+      // Aligner les plantes sur la grille
+      const gridStep = 1;
+      const plantCenterX = plant.pos_x;
+      const plantCenterY = plant.pos_y;
+
+      const topLeftX =
+        Math.floor((plantCenterX - plantLength / 2) / gridStep) * gridStep;
+      const topLeftY =
+        Math.floor((plantCenterY - plantWidth / 2) / gridStep) * gridStep;
+
+      const plantX = topLeftX * SCALE;
+      const plantY = topLeftY * SCALE;
+
+      // Couleur selon le statut
+      let color = "#22c55e";
+      if (plant.status_id) {
+        const statusName = plant.status_id.name.toLowerCase();
+        if (statusName.includes("malade") || statusName.includes("mort")) {
+          color = "#ef4444";
+        } else if (statusName.includes("récolte")) {
+          color = "#f59e0b";
+        } else if (statusName.includes("croissance")) {
+          color = "#3b82f6";
+        }
+      }
+
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        plantX * scaleX,
+        plantY * scaleY,
+        plantLengthPx * scaleX,
+        plantWidthPx * scaleY
+      );
+    });
+
+    // Dessiner le rectangle de la zone visible (rouge comme dans l'image)
+    const visibleX = container.scrollLeft * scaleX;
+    const visibleY = container.scrollTop * scaleY;
+    const visibleWidth = container.clientWidth * scaleX;
+    const visibleHeight = container.clientHeight * scaleY;
+
+    ctx.strokeStyle = "#ef4444"; // Rouge
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.strokeRect(visibleX, visibleY, visibleWidth, visibleHeight);
+
+    // Fond semi-transparent pour la zone visible
+    ctx.fillStyle = "rgba(239, 68, 68, 0.1)";
+    ctx.fillRect(visibleX, visibleY, visibleWidth, visibleHeight);
+  }, [baseCanvasWidth, baseCanvasHeight, plants]);
+
   // Redessiner quand les données changent
   useEffect(() => {
     draw();
@@ -736,6 +837,57 @@ export default function GardenCanvas({
       draw();
     });
   }, [hoveredPlant, draw]);
+
+  // Mettre à jour la minimap quand le scroll change
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const updateMinimap = () => {
+      drawMinimap();
+    };
+
+    container.addEventListener("scroll", updateMinimap);
+    updateMinimap(); // Dessiner immédiatement
+
+    return () => {
+      container.removeEventListener("scroll", updateMinimap);
+    };
+  }, [drawMinimap]);
+
+  // Redessiner la minimap quand les plantes changent
+  useEffect(() => {
+    drawMinimap();
+  }, [drawMinimap, plants]);
+
+  // Gérer le clic sur la minimap pour naviguer
+  const handleMinimapClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const minimapCanvas = minimapRef.current;
+    const container = containerRef.current;
+    if (!minimapCanvas || !container) return;
+
+    const rect = minimapCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Ratio de réduction (utiliser les dimensions de base)
+    const scaleX = baseCanvasWidth / minimapCanvas.width;
+    const scaleY = baseCanvasHeight / minimapCanvas.height;
+
+    // Convertir la position du clic en position de scroll
+    const scrollX = x * scaleX - container.clientWidth / 2;
+    const scrollY = y * scaleY - container.clientHeight / 2;
+
+    // Limiter aux limites
+    const maxScrollX = container.scrollWidth - container.clientWidth;
+    const maxScrollY = container.scrollHeight - container.clientHeight;
+
+    container.scrollTo({
+      left: Math.max(0, Math.min(scrollX, maxScrollX)),
+      top: Math.max(0, Math.min(scrollY, maxScrollY)),
+      behavior: "smooth",
+    });
+  };
 
   return (
     <div className="w-full px-4 py-4">
@@ -774,43 +926,61 @@ export default function GardenCanvas({
             </div>
           </div>
         </div>
-        <div
-          ref={containerRef}
-          className="relative w-full overflow-auto border border-gray-200 dark:border-zinc-600"
-          style={{ maxHeight: "600px" }}
-        >
-          <canvas
-            ref={canvasRef}
-            width={canvasWidth}
-            height={canvasHeight}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={() => {
-              if (isPanning) {
-                setIsPanning(false);
-                setPanStart(null);
-                setPanStartScroll(null);
-              }
-              // Si on sort du canvas pendant le maintien du bouton, masquer les détails
-              if (holdingButton) {
-                if (holdingButton.timer) {
-                  clearTimeout(holdingButton.timer);
+        <div className="flex gap-4">
+          <div
+            ref={containerRef}
+            className="relative flex-1 overflow-auto border border-gray-200 dark:border-zinc-600"
+            style={{ maxHeight: "600px" }}
+          >
+            <canvas
+              ref={canvasRef}
+              width={canvasWidth}
+              height={canvasHeight}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={() => {
+                if (isPanning) {
+                  setIsPanning(false);
+                  setPanStart(null);
+                  setPanStartScroll(null);
                 }
-                setHoldingButton(null);
-                setHoveredPlant(null);
-                setTooltipPosition(null);
-              }
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`border border-gray-200 dark:border-zinc-600 ${
-              isPanning ? "cursor-grabbing" : "cursor-default"
-            }`}
-            style={{
-              display: "block",
-              pointerEvents: "auto",
-            }}
-          />
+                // Si on sort du canvas pendant le maintien du bouton, masquer les détails
+                if (holdingButton) {
+                  if (holdingButton.timer) {
+                    clearTimeout(holdingButton.timer);
+                  }
+                  setHoldingButton(null);
+                  setHoveredPlant(null);
+                  setTooltipPosition(null);
+                }
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              className={`border border-gray-200 dark:border-zinc-600 ${
+                isPanning ? "cursor-grabbing" : "cursor-default"
+              }`}
+              style={{
+                display: "block",
+                pointerEvents: "auto",
+              }}
+            />
+          </div>
+          {/* Minimap à droite */}
+          <div className="flex-shrink-0">
+            <div
+              ref={minimapContainerRef}
+              className="border border-gray-300 dark:border-zinc-600 rounded-lg shadow-lg bg-white dark:bg-zinc-800 p-2"
+            >
+              <canvas
+                ref={minimapRef}
+                onClick={handleMinimapClick}
+                className="cursor-pointer"
+                style={{
+                  display: "block",
+                }}
+              />
+            </div>
+          </div>
         </div>
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
