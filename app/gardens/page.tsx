@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useFetch from "../../services/useEffect";
 import Link from "next/link";
+import { useNotification } from "../../contexts/NotificationContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -34,6 +35,7 @@ export default function GardensPage() {
   const { data, loading, error } = useFetch(API_URL + "/api/garden");
   const GardensData = data as GardensResponse | null;
   const gardens = GardensData?.gardens || [];
+  const { showNotification } = useNotification();
 
   useEffect(() => {
     if (error && String(error).includes("Non authentifié")) {
@@ -54,12 +56,17 @@ export default function GardensPage() {
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        alert(errorData.error || "Erreur lors de la suppression");
+        showNotification(
+          "error",
+          errorData.error || "Erreur lors de la suppression"
+        );
         return;
       }
+      // Stocker la notification dans sessionStorage avant le reload
+      showNotification("success", "Jardin supprimé avec succès", true);
       window.location.reload();
     } catch {
-      alert("Erreur lors de la suppression du jardin");
+      showNotification("error", "Erreur lors de la suppression du jardin");
     }
   };
   return (
@@ -69,21 +76,21 @@ export default function GardensPage() {
           <h1 className="text-3xl font-bold text-black">Mes Jardins</h1>
           <Link
             href="/gardens/create"
-            className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+            className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
           >
             + Créer un jardin
           </Link>
         </div>
         {loading === "Loading..." && (
-          <p className="text-gray-600 dark:text-gray-400">Chargement...</p>
+          <p className="text-[var(--text-secondary)]">Chargement...</p>
         )}
         {error && (
-          <div className="rounded-md bg-red-50 p-4 text-red-800 dark:bg-red-900 dark:text-red-200">
+          <div className="rounded-md bg-[var(--alert)]/20 p-4 text-[var(--text-primary)] border border-[var(--alert)]">
             <p>Erreur : {String(error)}</p>
             {String(error).includes("Non authentifié") && (
               <a
                 href="/login"
-                className="mt-2 inline-block text-blue-600 hover:underline dark:text-blue-400"
+                className="mt-2 inline-block text-[var(--btn-primary2)] hover:underline"
               >
                 Se connecter
               </a>
@@ -91,13 +98,13 @@ export default function GardensPage() {
           </div>
         )}
         {gardens.length === 0 && loading !== "Loading..." && !error && (
-          <div className="rounded-lg bg-white p-8 text-center shadow-md dark:bg-zinc-900">
-            <p className="mb-4 text-gray-600 dark:text-gray-400">
+          <div className="rounded-lg bg-[var(--bg-gradient)] p-8 text-center shadow-md">
+            <p className="mb-4 text-[var(--text-secondary)]">
               Aucun jardin trouvé.
             </p>
             <Link
               href="/gardens/create"
-              className="inline-block rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+              className="inline-block rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
             >
               Créer votre premier jardin
             </Link>
@@ -107,15 +114,15 @@ export default function GardensPage() {
           {gardens.map((garden: Gardens) => (
             <div
               key={garden.id}
-              className="rounded-lg border border-gray-200 bg-[var(--bg-tertiary)] p-4 shadow-md"
+              className="rounded-lg bg-[var(--bg-secondary)] p-4 shadow-md"
             >
               <div className="flex items-center justify-between">
-                <h2 className="mb-2 text-xl font-semibold text-black dark:text-white">
+                <h2 className="mb-2 text-xl font-semibold text-[var(--text-primary)]">
                   {garden.name}
                 </h2>
                 <button
                   onClick={() => handleDeleteGarden(garden.id)}
-                  className="rounded-md bg-[var(--bg-primary)] p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:border-red-600 dark:hover:bg-red-900/20"
+                  className="rounded-md bg-[var(--bg-gradient)] p-2 text-[var(--alert)] hover:bg-[var(--alert)]/20"
                   title="Supprimer le jardin"
                 >
                   <svg
@@ -135,31 +142,31 @@ export default function GardensPage() {
                 </button>
               </div>
               <div className="flex items-start gap-6 text-black">
-              <p className="mb-4 text-sm">
-                Dimensions: {garden.width} × {garden.height} m
-              </p>
-              <p className="mb-4 text-sm">
-                Plantes: {garden.plant_count || 0}
-              </p>
+                <p className="mb-4 text-sm">
+                  Dimensions: {garden.width} × {garden.height} m
+                </p>
+                <p className="mb-4 text-sm">
+                  Plantes: {garden.plant_count || 0}
+                </p>
               </div>
               <div className="flex items-start gap-6 text-black">
-              <p className="mb-4 text-sm">
-                Statut: {garden.status ? "Actif" : "Inactif"}
-              </p>
-              <p className="mb-4 text-sm">
-                Default: {garden.is_default ? "Oui" : "Non"}
-              </p>
+                <p className="mb-4 text-sm">
+                  Statut: {garden.status ? "Actif" : "Inactif"}
+                </p>
+                <p className="mb-4 text-sm">
+                  Default: {garden.is_default ? "Oui" : "Non"}
+                </p>
               </div>
               <div className="flex gap-2">
                 <Link
                   href={`/gardens/${garden.id}`}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+                  className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-sm text-white hover:bg-[var(--btn-hover)]"
                 >
                   Voir le jardin
                 </Link>
                 <Link
                   href={`/gardens/${garden.id}/add-plant`}
-                  className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                  className="rounded-md bg-[var(--bg-gradient)] px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-white transition-colors"
                 >
                   Ajouter une plante
                 </Link>

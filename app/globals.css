@@ -45,6 +45,19 @@
   --active: #8EC070;
   --inactive: #8A5A2B;
   --alert: #F46C5E;
+  --success: #8EC070;
+  --warning: #965929;
+  --info: #81A354;
+
+  /* 🎯 Notifications - fonds clairs */
+  --notif-success-bg: #E8F5E9;
+  --notif-success-text: #2E7D32;
+  --notif-error-bg: #FFEBEE;
+  --notif-error-text: #C62828;
+  --notif-info-bg: #E3F2FD;
+  --notif-info-text: #1565C0;
+  --notif-warning-bg: #FFF3E0;
+  --notif-warning-text: #E65100;
 }
 
 @media (prefers-color-scheme: dark) {

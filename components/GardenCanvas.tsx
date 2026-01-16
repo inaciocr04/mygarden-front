@@ -45,6 +45,8 @@ export default function GardenCanvas({
   height,
   plants,
   onPlantClick,
+  onPlantMove,
+  editable = false,
 }: GardenCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,13 @@ export default function GardenCanvas({
   const [holdingButton, setHoldingButton] = useState<{
     plant: GardenPlant;
     timer: NodeJS.Timeout | null;
+  } | null>(null);
+  const [draggingPlant, setDraggingPlant] = useState<{
+    plant: GardenPlant;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
   } | null>(null);
 
   const baseCanvasWidth = width * SCALE;
@@ -235,6 +244,12 @@ export default function GardenCanvas({
 
     // Dessiner les plantes
     plants.forEach((plant) => {
+      // Si cette plante est en cours de déplacement, utiliser sa position temporaire
+      const plantToDraw =
+        draggingPlant && draggingPlant.plant.id === plant.id
+          ? draggingPlant.plant
+          : plant;
+
       // Utiliser la fonction helper pour calculer les coordonnées (même calcul partout)
       const {
         plantX,
@@ -246,22 +261,81 @@ export default function GardenCanvas({
         totalWidth,
         plantLength,
         plantWidth,
-      } = getPlantDrawingCoordinates(plant);
+      } = getPlantDrawingCoordinates(plantToDraw);
 
-      // Couleur selon le statut
-      let color = "#22c55e"; // Vert par défaut
-      let borderColor = "#16a34a";
+      // Calculer le pourcentage de maturation
+      let maturityPercent = 0;
+      if (plant.planted_on && plant.expected_harvest) {
+        const plantedDate = new Date(plant.planted_on).getTime();
+        const harvestDate = new Date(plant.expected_harvest).getTime();
+        const currentDate = new Date().getTime();
+
+        if (harvestDate > plantedDate) {
+          const totalDuration = harvestDate - plantedDate;
+          const elapsed = currentDate - plantedDate;
+          maturityPercent = Math.max(
+            0,
+            Math.min(100, (elapsed / totalDuration) * 100)
+          );
+        }
+      }
+
+      // Couleur selon le statut (priorité aux statuts spéciaux)
+      let color = "#8EC070"; // Vert par défaut (--active)
+      let borderColor = "#2E7D32"; // --leaf-dark
+
       if (plant.status_id) {
         const statusName = plant.status_id.name.toLowerCase();
         if (statusName.includes("malade") || statusName.includes("mort")) {
-          color = "#ef4444"; // Rouge
-          borderColor = "#dc2626";
+          // Priorité absolue : malade/mort = rouge
+          color = "#F46C5E"; // Rouge (--alert)
+          borderColor = "#F46C5E";
         } else if (statusName.includes("récolte")) {
-          color = "#f59e0b"; // Orange
-          borderColor = "#d97706";
-        } else if (statusName.includes("croissance")) {
-          color = "#3b82f6"; // Bleu
-          borderColor = "#2563eb";
+          // Priorité absolue : récolte = marron
+          color = "#965929"; // Marron (--warning)
+          borderColor = "#965929";
+        } else {
+          // Pour les autres statuts, utiliser la maturation
+          if (maturityPercent > 0) {
+            if (maturityPercent < 25) {
+              // 0-25% : Vert très clair (jeune)
+              color = "#C8E6C8";
+              borderColor = "#A8D5A8";
+            } else if (maturityPercent < 50) {
+              // 25-50% : Vert clair
+              color = "#A8D5A8";
+              borderColor = "#8EC070";
+            } else if (maturityPercent < 75) {
+              // 50-75% : Vert moyen
+              color = "#8EC070"; // --active
+              borderColor = "#2E7D32"; // --leaf-dark
+            } else {
+              // 75-100% : Vert foncé vers marron
+              color = "#2E7D32"; // --leaf-dark
+              borderColor = "#965929"; // --warning
+            }
+          }
+        }
+      } else {
+        // Pas de statut spécial : utiliser uniquement la maturation
+        if (maturityPercent > 0) {
+          if (maturityPercent < 25) {
+            // 0-25% : Vert très clair (jeune)
+            color = "#C8E6C8";
+            borderColor = "#A8D5A8";
+          } else if (maturityPercent < 50) {
+            // 25-50% : Vert clair
+            color = "#A8D5A8";
+            borderColor = "#8EC070";
+          } else if (maturityPercent < 75) {
+            // 50-75% : Vert moyen
+            color = "#8EC070"; // --active
+            borderColor = "#2E7D32"; // --leaf-dark
+          } else {
+            // 75-100% : Vert foncé vers marron
+            color = "#2E7D32"; // --leaf-dark
+            borderColor = "#965929"; // --warning
+          }
         }
       }
 
@@ -295,16 +369,8 @@ export default function GardenCanvas({
       ctx.shadowOffsetX = 2 / zoom;
       ctx.shadowOffsetY = 2 / zoom;
 
-      // Dessiner la plante avec gradient
-      const plantGradient = ctx.createLinearGradient(
-        plantX,
-        plantY,
-        plantX + plantLengthPx,
-        plantY + plantWidthPx
-      );
-      plantGradient.addColorStop(0, color);
-      plantGradient.addColorStop(1, borderColor);
-      ctx.fillStyle = plantGradient;
+      // Dessiner la plante avec une couleur unique selon la maturation (pas de dégradé)
+      ctx.fillStyle = color;
       ctx.fillRect(plantX, plantY, plantLengthPx, plantWidthPx);
 
       // Bordure de la plante
@@ -315,8 +381,16 @@ export default function GardenCanvas({
 
       ctx.shadowColor = "transparent";
 
+      // Si la plante est en cours de déplacement, la rendre semi-transparente
+      if (draggingPlant && draggingPlant.plant.id === plant.id) {
+        ctx.globalAlpha = 0.7;
+      }
+
       // Si la plante est sélectionnée
-      if (selectedPlant === plant.id) {
+      if (
+        selectedPlant === plant.id ||
+        (draggingPlant && draggingPlant.plant.id === plant.id)
+      ) {
         ctx.strokeStyle = "#3b82f6";
         ctx.lineWidth = 4 / zoom;
         ctx.setLineDash([8 / zoom, 4 / zoom]);
@@ -443,6 +517,7 @@ export default function GardenCanvas({
   }, [
     plants,
     selectedPlant,
+    draggingPlant,
     width,
     height,
     zoom,
@@ -565,7 +640,7 @@ export default function GardenCanvas({
       return;
     }
 
-    // Sinon, vérifier si on clique sur une plante (sélection)
+    // Sinon, vérifier si on clique sur une plante (sélection ou drag)
     const plant = getPlantAtPosition(coords.x, coords.y);
     if (plant) {
       setSelectedPlant(plant.id);
@@ -575,6 +650,29 @@ export default function GardenCanvas({
       // Masquer les détails si on clique ailleurs
       setHoveredPlant(null);
       setTooltipPosition(null);
+
+      // Si editable est activé, commencer le drag
+      if (editable && onPlantMove) {
+        const plantCenterX = plant.pos_x;
+        const plantCenterY = plant.pos_y;
+
+        // Convertir les coordonnées canvas en mètres
+        const pixelsToMeters = (pixels: number) => pixels / SCALE / zoom;
+        const plantCenterXPx = metersToPixels(plantCenterX);
+        const plantCenterYPx = metersToPixels(plantCenterY);
+
+        // Calculer l'offset entre le clic et le centre de la plante
+        const offsetX = pixelsToMeters(coords.x - plantCenterXPx);
+        const offsetY = pixelsToMeters(coords.y - plantCenterYPx);
+
+        setDraggingPlant({
+          plant,
+          startX: coords.x,
+          startY: coords.y,
+          offsetX,
+          offsetY,
+        });
+      }
     } else {
       setSelectedPlant(null);
       setHoveredPlant(null);
@@ -588,6 +686,53 @@ export default function GardenCanvas({
     const container = containerRef.current;
 
     if (!mainCanvas || !container) return;
+
+    // Si on est en train de déplacer une plante
+    if (draggingPlant) {
+      const coords = getCanvasCoordinates(e.clientX, e.clientY);
+      if (!coords) return;
+
+      // Convertir les coordonnées canvas en mètres
+      const pixelsToMeters = (pixels: number) => pixels / SCALE / zoom;
+      const newCenterX = pixelsToMeters(coords.x) - draggingPlant.offsetX;
+      const newCenterY = pixelsToMeters(coords.y) - draggingPlant.offsetY;
+
+      // Aligner sur la grille (snap tous les mètres)
+      const gridStep = 1;
+      const snappedX = Math.round(newCenterX / gridStep) * gridStep;
+      const snappedY = Math.round(newCenterY / gridStep) * gridStep;
+
+      // Vérifier les limites du jardin
+      const plantLength =
+        draggingPlant.plant.length ??
+        (draggingPlant.plant.plant_id.width
+          ? draggingPlant.plant.plant_id.width
+          : 1);
+      const plantWidth =
+        draggingPlant.plant.width ??
+        (draggingPlant.plant.plant_id.width
+          ? draggingPlant.plant.plant_id.width
+          : 1);
+
+      const minX = plantLength / 2;
+      const maxX = width - plantLength / 2;
+      const minY = plantWidth / 2;
+      const maxY = height - plantWidth / 2;
+
+      const clampedX = Math.max(minX, Math.min(maxX, snappedX));
+      const clampedY = Math.max(minY, Math.min(maxY, snappedY));
+
+      // Mettre à jour la position de la plante en temps réel
+      setDraggingPlant({
+        ...draggingPlant,
+        plant: {
+          ...draggingPlant.plant,
+          pos_x: clampedX,
+          pos_y: clampedY,
+        },
+      });
+      return;
+    }
 
     // Si on est en train de faire un pan, ne rien faire ici
     // (le pan est géré par les événements globaux)
@@ -631,10 +776,17 @@ export default function GardenCanvas({
       setTooltipPosition({ x: e.clientX, y: e.clientY });
     }
 
-    // Changer le curseur si on survole un bouton "+"
+    // Changer le curseur si on survole un bouton "+" ou une plante (si editable)
     const canvas = canvasRef.current;
     if (canvas) {
-      canvas.style.cursor = plantWithButton ? "pointer" : "default";
+      if (plantWithButton) {
+        canvas.style.cursor = "pointer";
+      } else if (editable) {
+        const plantAtPos = getPlantAtPosition(coords.x, coords.y);
+        canvas.style.cursor = plantAtPos ? "move" : "default";
+      } else {
+        canvas.style.cursor = "default";
+      }
     }
   };
 
@@ -655,6 +807,13 @@ export default function GardenCanvas({
       // Masquer les détails quand on relâche
       setHoveredPlant(null);
       setTooltipPosition(null);
+    }
+
+    // Si on termine le drag d'une plante, sauvegarder la nouvelle position
+    if (draggingPlant && onPlantMove) {
+      const finalPlant = draggingPlant.plant;
+      onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+      setDraggingPlant(null);
     }
   };
 
@@ -685,9 +844,55 @@ export default function GardenCanvas({
     }
   };
 
-  // Gérer le pan et le clic maintenu même si la souris sort du canvas
+  // Gérer le pan, le drag et le clic maintenu même si la souris sort du canvas
   useEffect(() => {
     const handleGlobalMouseMove = (e: MouseEvent) => {
+      // Si on est en train de déplacer une plante
+      if (draggingPlant && canvasRef.current && containerRef.current) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const pixelsToMeters = (pixels: number) => pixels / SCALE / zoom;
+        const newCenterX = pixelsToMeters(x) - draggingPlant.offsetX;
+        const newCenterY = pixelsToMeters(y) - draggingPlant.offsetY;
+
+        // Aligner sur la grille (snap tous les mètres)
+        const gridStep = 1;
+        const snappedX = Math.round(newCenterX / gridStep) * gridStep;
+        const snappedY = Math.round(newCenterY / gridStep) * gridStep;
+
+        // Vérifier les limites du jardin
+        const plantLength =
+          draggingPlant.plant.length ??
+          (draggingPlant.plant.plant_id.width
+            ? draggingPlant.plant.plant_id.width
+            : 1);
+        const plantWidth =
+          draggingPlant.plant.width ??
+          (draggingPlant.plant.plant_id.width
+            ? draggingPlant.plant.plant_id.width
+            : 1);
+
+        const minX = plantLength / 2;
+        const maxX = width - plantLength / 2;
+        const minY = plantWidth / 2;
+        const maxY = height - plantWidth / 2;
+
+        const clampedX = Math.max(minX, Math.min(maxX, snappedX));
+        const clampedY = Math.max(minY, Math.min(maxY, snappedY));
+
+        // Mettre à jour la position de la plante en temps réel
+        setDraggingPlant({
+          ...draggingPlant,
+          plant: {
+            ...draggingPlant.plant,
+            pos_x: clampedX,
+            pos_y: clampedY,
+          },
+        });
+        return;
+      }
       const container = containerRef.current;
       if (!container) return;
 
@@ -715,9 +920,25 @@ export default function GardenCanvas({
         setPanStart(null);
         setPanStartScroll(null);
       }
+
+      if (holdingButton) {
+        if (holdingButton.timer) {
+          clearTimeout(holdingButton.timer);
+        }
+        setHoldingButton(null);
+        setHoveredPlant(null);
+        setTooltipPosition(null);
+      }
+
+      // Si on termine le drag d'une plante, sauvegarder la nouvelle position
+      if (draggingPlant && onPlantMove) {
+        const finalPlant = draggingPlant.plant;
+        onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+        setDraggingPlant(null);
+      }
     };
 
-    if (isPanning) {
+    if (isPanning || draggingPlant || holdingButton) {
       window.addEventListener("mousemove", handleGlobalMouseMove);
       window.addEventListener("mouseup", handleGlobalMouseUp);
       return () => {
@@ -725,7 +946,17 @@ export default function GardenCanvas({
         window.removeEventListener("mouseup", handleGlobalMouseUp);
       };
     }
-  }, [isPanning, panStart, panStartScroll]);
+  }, [
+    isPanning,
+    panStart,
+    panStartScroll,
+    holdingButton,
+    draggingPlant,
+    onPlantMove,
+    width,
+    height,
+    zoom,
+  ]);
 
   // Dessiner la minimap
   const drawMinimap = useCallback(() => {
@@ -891,34 +1122,34 @@ export default function GardenCanvas({
 
   return (
     <div className="w-full px-4 py-4">
-      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded-lg border border-gray-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
+      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded-lg bg-[var(--bg-tertiary)] p-4 shadow-lg">
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-black dark:text-white">
+          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
             Vue 2D du jardin
           </h3>
           <div className="flex items-center gap-2">
             {/* Contrôles de zoom */}
-            <div className="flex items-center gap-1 rounded-md border border-gray-300 bg-gray-50 dark:border-zinc-600 dark:bg-zinc-700">
+            <div className="flex items-center gap-1 rounded-md bg-[var(--bg-secondary)]">
               <button
                 onClick={handleZoomOut}
-                className="px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-zinc-600"
+                className="px-2 py-1 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-white transition-colors"
                 title="Zoom arrière"
               >
                 −
               </button>
-              <span className="px-2 py-1 text-xs text-gray-600 dark:text-gray-400">
+              <span className="px-2 py-1 text-xs text-[var(--text-secondary)]">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 onClick={handleZoomIn}
-                className="px-2 py-1 text-sm font-semibold text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-zinc-600"
+                className="px-2 py-1 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-white transition-colors"
                 title="Zoom avant"
               >
                 +
               </button>
               <button
                 onClick={handleResetZoom}
-                className="px-2 py-1 text-xs text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-zinc-600"
+                className="px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-white transition-colors"
                 title="Réinitialiser le zoom"
               >
                 ⟲
@@ -929,7 +1160,7 @@ export default function GardenCanvas({
         <div className="flex gap-4">
           <div
             ref={containerRef}
-            className="relative flex-1 overflow-auto border border-gray-200 dark:border-zinc-600"
+            className="relative flex-1 overflow-auto rounded-lg bg-[var(--bg-secondary)]"
             style={{ maxHeight: "600px" }}
           >
             <canvas
@@ -956,7 +1187,7 @@ export default function GardenCanvas({
                 }
               }}
               onContextMenu={(e) => e.preventDefault()}
-              className={`border border-gray-200 dark:border-zinc-600 ${
+              className={`rounded-lg ${
                 isPanning ? "cursor-grabbing" : "cursor-default"
               }`}
               style={{
@@ -969,7 +1200,7 @@ export default function GardenCanvas({
           <div className="flex-shrink-0">
             <div
               ref={minimapContainerRef}
-              className="border border-gray-300 dark:border-zinc-600 rounded-lg shadow-lg bg-white dark:bg-zinc-800 p-2"
+              className="rounded-lg shadow-lg bg-[var(--bg-secondary)] p-2"
             >
               <canvas
                 ref={minimapRef}
@@ -983,39 +1214,51 @@ export default function GardenCanvas({
           </div>
         </div>
         <div className="mt-3 space-y-2">
-          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] rounded-md px-2 py-1">
             <div>
               Échelle: 1m = {Math.round(SCALE * zoom)}px | Dimensions: {width}m
               × {height}m
             </div>
             <div>Shift + Clic maintenu pour se déplacer</div>
           </div>
-          {/* Légende des statuts */}
-          <div className="flex flex-wrap items-center gap-4 rounded-md bg-gray-50 px-3 py-2 dark:bg-zinc-700">
-            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-              Légende:
+          {/* Légende de maturation */}
+          <div className="flex flex-wrap items-center gap-4 rounded-md bg-[var(--bg-secondary)] px-3 py-2">
+            <span className="text-xs font-semibold text-[var(--text-primary)]">
+              Maturation:
             </span>
             <div className="flex items-center gap-1">
-              <div className="h-3 w-3 rounded border border-green-600 bg-green-500"></div>
-              <span className="text-xs text-gray-600 dark:text-gray-400">
-                Normal
+              <div className="h-3 w-3 rounded border border-[#A8D5A8] bg-[#C8E6C8]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
+                0-25% (Jeune)
               </span>
             </div>
             <div className="flex items-center gap-1">
-              <div className="h-3 w-3 rounded border border-blue-600 bg-blue-500"></div>
-              <span className="text-xs text-gray-600 dark:text-gray-400">
-                Croissance
+              <div className="h-3 w-3 rounded border border-[#8EC070] bg-[#A8D5A8]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
+                25-50% (Croissance)
               </span>
             </div>
             <div className="flex items-center gap-1">
-              <div className="h-3 w-3 rounded border border-orange-600 bg-orange-500"></div>
-              <span className="text-xs text-gray-600 dark:text-gray-400">
+              <div className="h-3 w-3 rounded border border-[#2E7D32] bg-[#8EC070]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
+                50-75% (Maturation)
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="h-3 w-3 rounded border border-[#965929] bg-[#2E7D32]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
+                75-100% (Mature)
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="h-3 w-3 rounded border border-[#965929] bg-[#965929]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
                 Récolte
               </span>
             </div>
             <div className="flex items-center gap-1">
-              <div className="h-3 w-3 rounded border border-red-600 bg-red-500"></div>
-              <span className="text-xs text-gray-600 dark:text-gray-400">
+              <div className="h-3 w-3 rounded border border-[#F46C5E] bg-[#F46C5E]"></div>
+              <span className="text-xs text-[var(--text-secondary)]">
                 Malade/Mort
               </span>
             </div>
@@ -1025,7 +1268,7 @@ export default function GardenCanvas({
         {/* Tooltip pour afficher les informations de la plante */}
         {hoveredPlant && (
           <div
-            className="fixed z-50 rounded-lg bg-gray-900 px-3 py-2 text-sm text-white shadow-lg dark:bg-gray-800"
+            className="fixed z-50 rounded-lg bg-gray-900 px-3 py-2 text-sm text-white shadow-lgbg-gray-800"
             style={{
               left: tooltipPosition ? `${tooltipPosition.x}px` : "50%",
               top: tooltipPosition ? `${tooltipPosition.y}px` : "50%",

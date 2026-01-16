@@ -4,6 +4,7 @@ import "./globals.css";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
 import AuthGuard from "@/components/AuthGuard";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,9 +38,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${dancingScript.variable} antialiased overflow-x-hidden`}
       >
         <AuthGuard>
-          <Nav />
-          <main className="min-h-screen">{children}</main>
-          <Footer />
+          <NotificationProvider>
+            <Nav />
+            <main className="min-h-screen">{children}</main>
+            <Footer />
+          </NotificationProvider>
         </AuthGuard>
       </body>
     </html>

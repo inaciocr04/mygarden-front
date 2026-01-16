@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import useFetch from "../../../../services/useEffect";
+import { useNotification } from "../../../../contexts/NotificationContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -79,6 +80,7 @@ export default function AddPlantToGardenPage({
   const [page, setPage] = useState<number>(1);
   const router = useRouter();
   const positionCanvasRef = useRef<HTMLCanvasElement>(null);
+  const { showNotification } = useNotification();
 
   // Charger les plantes depuis l'API Trefle via le proxy
   const [trefleData, setTrefleData] = useState<TrefleResponse | null>(null);
@@ -303,9 +305,15 @@ export default function AddPlantToGardenPage({
       const defaultSize = plant.plant_id.width ? plant.plant_id.width : 1;
       const plantLength = plant.length ?? defaultSize;
       const plantWidth = plant.width ?? defaultSize;
+      const plantSpacing = plant.plant_id.spacing ?? 2;
 
       const plantLengthPx = metersToPixels(plantLength);
       const plantWidthPx = metersToPixels(plantWidth);
+      const spacingPx = metersToPixels(plantSpacing);
+
+      // Zone totale avec spacing
+      const totalLengthPx = plantLengthPx + spacingPx * 2;
+      const totalWidthPx = plantWidthPx + spacingPx * 2;
 
       // Aligner sur la grille : calculer le coin supérieur gauche aligné
       // pos_x et pos_y sont le centre, on calcule le coin supérieur gauche aligné sur la grille
@@ -322,7 +330,28 @@ export default function AddPlantToGardenPage({
       const plantX = offsetX + metersToPixels(topLeftX);
       const plantY = offsetY + metersToPixels(topLeftY);
 
-      // Dessiner un rectangle basé sur length et width, aligné sur la grille
+      // Dessiner la zone totale (avec spacing) en semi-transparent
+      ctx.fillStyle = "#22c55e40";
+      ctx.fillRect(
+        plantX - spacingPx,
+        plantY - spacingPx,
+        totalLengthPx,
+        totalWidthPx
+      );
+
+      // Bordure de la zone totale
+      ctx.strokeStyle = "#16a34a60";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]); // Ligne pointillée
+      ctx.strokeRect(
+        plantX - spacingPx,
+        plantY - spacingPx,
+        totalLengthPx,
+        totalWidthPx
+      );
+      ctx.setLineDash([]);
+
+      // Dessiner la zone de la plante elle-même (sans spacing)
       ctx.fillStyle = "#22c55e80";
       ctx.fillRect(plantX, plantY, plantLengthPx, plantWidthPx);
       ctx.strokeStyle = "#16a34a";
@@ -361,6 +390,12 @@ export default function AddPlantToGardenPage({
       const plantX = offsetX + metersToPixels(topLeftX);
       const plantY = offsetY + metersToPixels(topLeftY);
 
+      // Calculer le centre réel de la plante (après alignement sur la grille)
+      const actualCenterX = topLeftX + previewLength / 2;
+      const actualCenterY = topLeftY + previewWidth / 2;
+      const centerXPx = offsetX + metersToPixels(actualCenterX);
+      const centerYPx = offsetY + metersToPixels(actualCenterY);
+
       // Opacité différente pour hover vs position définie
       const opacity = isHover ? "40" : "80";
       const borderOpacity = isHover ? "60" : "FF";
@@ -395,31 +430,42 @@ export default function AddPlantToGardenPage({
       ctx.lineWidth = isHover ? 2 : 3;
       ctx.strokeRect(plantX, plantY, previewLengthPx, previewWidthPx);
 
-      // Point central pour indiquer la position exacte (centre de la plante)
-      const centerXPx = offsetX + metersToPixels(centerX);
-      const centerYPx = offsetY + metersToPixels(centerY);
+      // Dessiner un curseur en forme de croix pour indiquer la position
+      ctx.strokeStyle = isHover ? "#3b82f6" : "#2563eb";
+      ctx.lineWidth = isHover ? 2 : 3;
+      const crossSize = isHover ? 12 : 15;
+
+      // Croix horizontale
+      ctx.beginPath();
+      ctx.moveTo(centerXPx - crossSize, centerYPx);
+      ctx.lineTo(centerXPx + crossSize, centerYPx);
+      ctx.stroke();
+
+      // Croix verticale
+      ctx.beginPath();
+      ctx.moveTo(centerXPx, centerYPx - crossSize);
+      ctx.lineTo(centerXPx, centerYPx + crossSize);
+      ctx.stroke();
+
+      // Cercle central
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(centerXPx, centerYPx, isHover ? 4 : 5, 0, 2 * Math.PI);
+      ctx.arc(centerXPx, centerYPx, isHover ? 5 : 6, 0, 2 * Math.PI);
       ctx.fill();
 
-      ctx.strokeStyle = "#2563eb";
-      ctx.lineWidth = isHover ? 1.5 : 2;
+      ctx.strokeStyle = isHover ? "#3b82f6" : "#2563eb";
+      ctx.lineWidth = isHover ? 2 : 2.5;
       ctx.stroke();
     };
 
     // Dessiner la prévisualisation au survol (si pas de position définie)
     if (hoverX !== null && hoverY !== null && posX < 0 && posY < 0) {
-      const hoverXPx = offsetX + metersToPixels(hoverX);
-      const hoverYPx = offsetY + metersToPixels(hoverY);
-      drawPreview(hoverXPx, hoverYPx, true);
+      drawPreview(hoverX, hoverY, true);
     }
 
     // Dessiner la prévisualisation à la position définie
     if (posX >= 0 && posY >= 0) {
-      const x = offsetX + metersToPixels(posX);
-      const y = offsetY + metersToPixels(posY);
-      drawPreview(x, y, false);
+      drawPreview(posX, posY, false);
     }
   }, [
     garden,
@@ -657,9 +703,9 @@ export default function AddPlantToGardenPage({
         console.error("✗ Réponse non-JSON reçue");
         console.error("  Status:", response.status, response.statusText);
         console.error("  Contenu:", textResponse.substring(0, 500));
-        setError(
-          `Erreur serveur: Le serveur a retourné une réponse non-JSON. ${response.status} ${response.statusText}. Vérifiez que l'API est correctement configurée et que le serveur backend est démarré.`
-        );
+        const errorMsg = `Erreur serveur: Le serveur a retourné une réponse non-JSON. ${response.status} ${response.statusText}. Vérifiez que l'API est correctement configurée et que le serveur backend est démarré.`;
+        setError(errorMsg);
+        showNotification("error", errorMsg);
         console.log("=== FIN SOUMISSION - ÉCHEC (non-JSON) ===");
         return;
       }
@@ -677,7 +723,11 @@ export default function AddPlantToGardenPage({
         console.error("  Message:", errorMessage);
         console.error("  Détails:", errorDetails);
         console.error("  Données complètes:", data);
-        setError(`${errorMessage}${errorDetails ? ` - ${errorDetails}` : ""}`);
+        const errorMsg = `${errorMessage}${
+          errorDetails ? ` - ${errorDetails}` : ""
+        }`;
+        setError(errorMsg);
+        showNotification("error", errorMsg);
         console.log("=== FIN SOUMISSION - ÉCHEC ===");
         return;
       }
@@ -687,34 +737,38 @@ export default function AddPlantToGardenPage({
       console.log("  Données retournées:", data);
       console.log("=== FIN SOUMISSION - SUCCÈS ===");
 
+      // Afficher une notification de succès
+      showNotification("success", "Plante ajoutée au jardin avec succès !");
+
       // Rediriger vers la page du jardin
       router.push(`/gardens/${gardenId}`);
     } catch (err) {
+      let errorMsg = "";
       if (err instanceof TypeError && err.message.includes("fetch")) {
-        setError("Erreur réseau: Impossible de contacter le serveur");
+        errorMsg = "Erreur réseau: Impossible de contacter le serveur";
       } else if (err instanceof SyntaxError && err.message.includes("JSON")) {
-        setError(
-          "Erreur: Le serveur a retourné une réponse invalide. Vérifiez que l'API est correctement configurée."
-        );
+        errorMsg =
+          "Erreur: Le serveur a retourné une réponse invalide. Vérifiez que l'API est correctement configurée.";
       } else {
-        setError(
-          err instanceof Error ? err.message : "Erreur de connexion inconnue"
-        );
+        errorMsg =
+          err instanceof Error ? err.message : "Erreur de connexion inconnue";
       }
+      setError(errorMsg);
+      showNotification("error", errorMsg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black py-8 px-4">
+    <div className="min-h-screen bg-[var(--bg-primary)] py-8 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-black dark:text-white mb-2">
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-2">
             Ajouter une plante au jardin
           </h1>
           {garden && (
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-[var(--text-secondary)]">
               Jardin: <strong>{garden.name}</strong> ({garden.width}m ×{" "}
               {garden.height}m)
             </p>
@@ -722,8 +776,8 @@ export default function AddPlantToGardenPage({
         </div>
 
         {/* Recherche */}
-        <div className="mb-6 bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold text-black dark:text-white mb-4">
+        <div className="mb-6 bg-[var(--bg-gradient)] rounded-lg shadow-md p-6">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">
             Rechercher une plante
           </h2>
           <input
@@ -734,10 +788,10 @@ export default function AddPlantToGardenPage({
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[var(--bg-secondary)]"
           />
           {trefleData?.meta && (
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
               {trefleData.meta.total.toLocaleString()} plante(s) trouvée(s)
             </p>
           )}
@@ -746,7 +800,7 @@ export default function AddPlantToGardenPage({
         {/* Affichage des plantes en grille */}
         {loadingPlants && (
           <div className="text-center py-12">
-            <div className="flex items-center justify-center gap-2 text-gray-600 dark:text-gray-400">
+            <div className="flex items-center justify-center gap-2 text-[var(--text-secondary)]">
               <span className="animate-spin">⏳</span>
               <span>Chargement des plantes...</span>
             </div>
@@ -754,14 +808,14 @@ export default function AddPlantToGardenPage({
         )}
 
         {trefleError && (
-          <div className="rounded-md bg-red-50 p-4 text-sm text-red-800 dark:bg-red-900 dark:text-red-200 mb-6">
+          <div className="rounded-md bg-[var(--alert)]/20 p-4 text-sm text-[var(--text-primary)] border border-[var(--alert)] mb-6">
             <strong>Erreur:</strong> {trefleError}
           </div>
         )}
 
         {!loadingPlants && !trefleError && treflePlants.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-[var(--text-secondary)]">
               {searchQuery
                 ? "Aucune plante trouvée pour cette recherche."
                 : "Aucune plante disponible."}
@@ -783,9 +837,9 @@ export default function AddPlantToGardenPage({
                   setTreflePlantId(plant.id);
                   setSelectedPlant(plant);
                 }}
-                className={`bg-white dark:bg-zinc-900 rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-all cursor-pointer border-2 ${
+                className={`bg-[var(--bg-secondary)] rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-all cursor-pointer ${
                   treflePlantId === plant.id
-                    ? "border-blue-500 ring-2 ring-blue-300"
+                    ? "border-[var(--btn-primary2)] ring-2 ring-[var(--btn-primary2)]/30"
                     : "border-transparent hover:border-gray-300"
                 }`}
               >
@@ -804,38 +858,38 @@ export default function AddPlantToGardenPage({
                   </div>
                 )}
                 <div className="p-6">
-                  <h3 className="text-xl font-bold text-black dark:text-white mb-2">
+                  <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">
                     {plant.common_name || plant.scientific_name}
                   </h3>
                   {plant.common_name && plant.scientific_name && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400 italic mb-3">
+                    <p className="text-sm text-[var(--text-secondary)] italic mb-3">
                       {plant.scientific_name}
                     </p>
                   )}
                   <div className="space-y-1 text-sm">
                     {plant.family && (
                       <div>
-                        <span className="font-semibold text-gray-700 dark:text-gray-300">
+                        <span className="font-semibold text-[var(--text-secondary)]">
                           Famille:
                         </span>{" "}
-                        <span className="text-gray-600 dark:text-gray-400">
+                        <span className="text-[var(--text-secondary)]">
                           {plant.family}
                         </span>
                       </div>
                     )}
                     {plant.genus && (
                       <div>
-                        <span className="font-semibold text-gray-700 dark:text-gray-300">
+                        <span className="font-semibold text-[var(--text-secondary)]">
                           Genre:
                         </span>{" "}
-                        <span className="text-gray-600 dark:text-gray-400">
+                        <span className="text-[var(--text-secondary)]">
                           {plant.genus}
                         </span>
                       </div>
                     )}
                   </div>
                   {treflePlantId === plant.id && (
-                    <div className="mt-3 px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded text-sm font-semibold">
+                    <div className="mt-3 px-3 py-1 bg-[var(--btn-primary2)]/20 text-[var(--text-primary)] border border-[var(--btn-primary2)] rounded text-sm font-semibold">
                       ✓ Sélectionnée
                     </div>
                   )}
@@ -852,7 +906,7 @@ export default function AddPlantToGardenPage({
               type="button"
               onClick={() => setPage(1)}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Première
             </button>
@@ -860,11 +914,11 @@ export default function AddPlantToGardenPage({
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Précédent
             </button>
-            <span className="text-gray-700 dark:text-gray-300">
+            <span className="text-[var(--text-secondary)]">
               Page {page}
               {trefleData.meta &&
                 ` sur ${Math.ceil(trefleData.meta.total / 20)}`}
@@ -873,7 +927,7 @@ export default function AddPlantToGardenPage({
               type="button"
               onClick={() => setPage((p) => p + 1)}
               disabled={!trefleData.links.next}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Suivant
             </button>
@@ -883,17 +937,17 @@ export default function AddPlantToGardenPage({
         {/* Formulaire pour les autres champs */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6 space-y-4"
+          className="bg-[var(--bg-gradient)] rounded-lg shadow-md p-6 space-y-4"
         >
           {!treflePlantId && (
-            <div className="rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+            <div className="rounded-md bg-[var(--warning)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--warning)]">
               <strong>Attention:</strong> Veuillez sélectionner une plante
               ci-dessus en cliquant sur une carte.
             </div>
           )}
 
           {treflePlantId > 0 && selectedPlant && (
-            <div className="rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900 dark:text-green-200">
+            <div className="rounded-md bg-[var(--success)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--success)]">
               <strong>✓ Plante sélectionnée:</strong>{" "}
               {selectedPlant.common_name || selectedPlant.scientific_name}
               <div className="mt-2 text-xs">
@@ -912,7 +966,7 @@ export default function AddPlantToGardenPage({
           <div>
             <label
               htmlFor="status_id"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              className="block text-sm font-medium text-[var(--text-secondary)]"
             >
               Statut
             </label>
@@ -920,7 +974,7 @@ export default function AddPlantToGardenPage({
               <p className="text-sm text-gray-500">Chargement des statuts...</p>
             )}
             {statusesError && (
-              <div className="rounded-md bg-red-50 p-2 text-sm text-red-800 dark:bg-red-900 dark:text-red-200 mb-2">
+              <div className="rounded-md bg-[var(--alert)]/20 p-2 text-sm text-[var(--text-primary)] border border-[var(--alert)] mb-2">
                 Erreur lors du chargement des statuts: {String(statusesError)}
               </div>
             )}
@@ -932,7 +986,7 @@ export default function AddPlantToGardenPage({
               disabled={
                 statusesLoading === "Loading..." || statuses.length === 0
               }
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <option value="">
                 {statusesLoading === "Loading..."
@@ -957,14 +1011,14 @@ export default function AddPlantToGardenPage({
           {/* Position sur le canvas */}
           {garden && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
                 Position dans le jardin
               </label>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+              <p className="text-xs text-[var(--text-secondary)] mb-2">
                 Cliquez sur le jardin ci-dessous pour définir la position, ou
                 saisissez les coordonnées manuellement
               </p>
-              <div className="relative border border-gray-300 dark:border-zinc-600 rounded-lg overflow-hidden bg-white dark:bg-zinc-800">
+              <div className="relative border border-gray-300 rounded-lg overflow-hidden bg-[var(--bg-secondary)]">
                 <canvas
                   ref={positionCanvasRef}
                   onClick={(e) => {
@@ -1055,11 +1109,12 @@ export default function AddPlantToGardenPage({
                     setHoverX(null);
                     setHoverY(null);
                   }}
-                  className="w-full cursor-crosshair"
+                  className="w-full"
                   style={{
                     maxWidth: "100%",
                     height: "auto",
                     touchAction: "none",
+                    cursor: "crosshair",
                   }}
                 />
               </div>
@@ -1067,7 +1122,7 @@ export default function AddPlantToGardenPage({
                 <div>
                   <label
                     htmlFor="pos_x"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    className="block text-sm font-medium text-[var(--text-secondary)]"
                   >
                     Position X (m)
                   </label>
@@ -1083,7 +1138,7 @@ export default function AddPlantToGardenPage({
                       setPosX(value === "" ? -1 : Math.round(Number(value)));
                     }}
                     placeholder="Cliquez sur le plan"
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                   />
                   <p className="mt-1 text-xs text-gray-500">
                     Max: {garden.width}m
@@ -1092,7 +1147,7 @@ export default function AddPlantToGardenPage({
                 <div>
                   <label
                     htmlFor="pos_y"
-                    className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    className="block text-sm font-medium text-[var(--text-secondary)]"
                   >
                     Position Y (m)
                   </label>
@@ -1108,7 +1163,7 @@ export default function AddPlantToGardenPage({
                       setPosY(value === "" ? -1 : Math.round(Number(value)));
                     }}
                     placeholder="Cliquez sur le plan"
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                   />
                   <p className="mt-1 text-xs text-gray-500">
                     Max: {garden.height}m
@@ -1124,7 +1179,7 @@ export default function AddPlantToGardenPage({
               <div>
                 <label
                   htmlFor="pos_x"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Position X (m)
                 </label>
@@ -1140,14 +1195,14 @@ export default function AddPlantToGardenPage({
                     setPosX(value === "" ? -1 : Math.round(Number(value)));
                   }}
                   placeholder="Cliquez sur le plan"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="pos_y"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Position Y (m)
                 </label>
@@ -1163,7 +1218,7 @@ export default function AddPlantToGardenPage({
                     setPosY(value === "" ? -1 : Math.round(Number(value)));
                   }}
                   placeholder="Cliquez sur le plan"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                 />
               </div>
             </>
@@ -1171,10 +1226,10 @@ export default function AddPlantToGardenPage({
 
           {/* Dimensions personnalisées */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
               Dimensions de la rangée (optionnel)
             </label>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+            <p className="text-xs text-[var(--text-secondary)] mb-3">
               Laissez vide pour utiliser les dimensions par défaut de la plante.
               Par exemple, pour créer une ligne de 10m de tomates, définissez la
               longueur à 10m.
@@ -1183,7 +1238,7 @@ export default function AddPlantToGardenPage({
               <div>
                 <label
                   htmlFor="plant_length"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Longueur (m)
                 </label>
@@ -1199,7 +1254,7 @@ export default function AddPlantToGardenPage({
                     )
                   }
                   placeholder="Longueur"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   Dimension horizontale (axe X)
@@ -1208,7 +1263,7 @@ export default function AddPlantToGardenPage({
               <div>
                 <label
                   htmlFor="plant_width"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                  className="block text-sm font-medium text-[var(--text-secondary)]"
                 >
                   Largeur (m)
                 </label>
@@ -1224,7 +1279,7 @@ export default function AddPlantToGardenPage({
                     )
                   }
                   placeholder="Largeur"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   Dimension verticale (axe Y)
@@ -1236,7 +1291,7 @@ export default function AddPlantToGardenPage({
           <div>
             <label
               htmlFor="planted_on"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              className="block text-sm font-medium text-[var(--text-secondary)]"
             >
               Date de plantation
             </label>
@@ -1246,14 +1301,14 @@ export default function AddPlantToGardenPage({
               value={plantedOn}
               onChange={(e) => setPlantedOn(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
             />
           </div>
 
           <div>
             <label
               htmlFor="notes"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+              className="block text-sm font-medium text-[var(--text-secondary)]"
             >
               Notes
             </label>
@@ -1262,12 +1317,12 @@ export default function AddPlantToGardenPage({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
             />
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900 dark:text-red-200">
+            <div className="rounded-md bg-[var(--alert)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--alert)]">
               <strong>Erreur:</strong> {error}
             </div>
           )}
@@ -1276,14 +1331,14 @@ export default function AddPlantToGardenPage({
             <button
               type="button"
               onClick={() => router.back()}
-              className="flex-1 rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-zinc-800 dark:text-white dark:border-zinc-600 dark:hover:bg-zinc-700"
+              className="flex-1 rounded-md border border-gray-300 bg-[var(--bg-secondary)] px-4 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-white focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)] focus:ring-offset-2bg-[var(--bg-secondary)]hover:bg-zinc-700"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex-1 rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Ajout..." : "Ajouter"}
             </button>

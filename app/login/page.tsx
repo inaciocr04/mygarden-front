@@ -92,7 +92,7 @@ export default function LoginPage() {
       </div>
 
       {/* Carte principale */}
-      <div className="w-full max-w-md rounded-2xl border border-blue-300 bg-[var(--bg-primary)] p-8 shadow-lg">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--btn-primary2)]/30 bg-[var(--bg-primary)] p-8 shadow-lg">
         {/* Titre de la carte */}
         <div className="mb-8 text-center space-y-2">
           <h2 className="font-pacifico text-3xl text-[#0F4026]">
@@ -113,7 +113,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Adresse mail"
               required
-              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)]/30"
             />
           </div>
 
@@ -125,12 +125,12 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mot de passe"
               required
-              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-300"
+              className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-700 placeholder-gray-400 focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)]/30"
             />
           </div>
 
           {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            <div className="rounded-lg bg-[var(--alert)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--alert)]">
               <strong>Erreur:</strong> {error}
             </div>
           )}

@@ -103,7 +103,7 @@ export default function CreatePlantPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             />
           </div>
           <div>
@@ -119,7 +119,7 @@ export default function CreatePlantPage() {
               value={getTimePlant}
               onChange={(e) => setGetTimePlant(Number(e.target.value))}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             />
           </div>
           <div>
@@ -135,7 +135,7 @@ export default function CreatePlantPage() {
               value={width}
               onChange={(e) => setWidth(Number(e.target.value))}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             />
           </div>
           <div>
@@ -151,7 +151,7 @@ export default function CreatePlantPage() {
               value={height}
               onChange={(e) => setHeight(Number(e.target.value))}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             />
           </div>
           <div>
@@ -167,7 +167,7 @@ export default function CreatePlantPage() {
               value={spacing}
               onChange={(e) => setSpacing(Number(e.target.value))}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             />
           </div>
           <div>
@@ -182,7 +182,7 @@ export default function CreatePlantPage() {
               value={typeId}
               onChange={(e) => setTypeId(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
             >
               <option value="">Sélectionnez un type</option>
               {plantTypes.map((type) => (
@@ -193,14 +193,14 @@ export default function CreatePlantPage() {
             </select>
           </div>
           {error && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900 dark:text-red-200">
+            <div className="rounded-md bg-[var(--alert)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--alert)]">
               <strong>Erreur:</strong> {error}
             </div>
           )}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Création..." : "Créer"}
           </button>

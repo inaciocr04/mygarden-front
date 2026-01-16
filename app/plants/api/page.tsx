@@ -123,7 +123,7 @@ export default function TreflePlantsPage() {
                   setFilters((prev) => ({ ...prev, q: e.target.value }))
                 }
                 placeholder="Ex: coconut, oak, quercus..."
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] dark:bg-zinc-800 dark:text-white dark:border-zinc-600"
               />
             </div>
             {filters.q && (
@@ -146,7 +146,7 @@ export default function TreflePlantsPage() {
         )}
 
         {error && (
-          <div className="rounded-md bg-red-50 p-4 text-sm text-red-800 dark:bg-red-900 dark:text-red-200 mb-6">
+          <div className="rounded-md bg-[var(--alert)]/20 p-4 text-sm text-[var(--text-primary)] border border-[var(--alert)] mb-6">
             <strong>Erreur:</strong> {String(error)}
           </div>
         )}
@@ -232,8 +232,8 @@ export default function TreflePlantsPage() {
                     <span
                       className={`inline-block px-2 py-1 rounded text-xs ${
                         plant.status === "accepted"
-                          ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-                          : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
+                          ? "bg-[var(--success)]/20 text-[var(--text-primary)] border border-[var(--success)]"
+                          : "bg-[var(--warning)]/20 text-[var(--text-primary)] border border-[var(--warning)]"
                       }`}
                     >
                       {plant.status}
@@ -261,14 +261,14 @@ export default function TreflePlantsPage() {
             <button
               onClick={() => setPage(1)}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Première
             </button>
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Précédent
             </button>
@@ -278,7 +278,7 @@ export default function TreflePlantsPage() {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={!trefleData.links.next}
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Suivant
             </button>
