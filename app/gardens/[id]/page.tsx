@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import useFetch from "../../../services/useEffect";
 import Link from "next/link";
 import GardenCanvas from "../../../components/GardenCanvas";
+import Garden3D from "../../../components/Garden3D";
 import { useNotification } from "../../../contexts/NotificationContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -37,6 +38,8 @@ interface GardenPlant {
   pos_y: number;
   length?: number | null;
   width?: number | null;
+  spacing?: number | null;
+  height?: number | null;
   planted_on: string;
   expected_harvest: string;
   notes: string;
@@ -60,6 +63,7 @@ export default function GardenDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const [gardenId, setGardenId] = useState<string>("");
+  const [viewMode, setViewMode] = useState<"2D" | "3D">("2D");
 
   useEffect(() => {
     const loadGardenId = async () => {
@@ -182,6 +186,12 @@ export default function GardenDetailPage({
           </div>
           <div className="flex gap-2">
             <Link
+              href={`/productions?gardenId=${gardenId}`}
+              className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
+            >
+              Voir les récoltes
+            </Link>
+            <Link
               href={`/gardens/${gardenId}/add-plant`}
               className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
             >
@@ -202,14 +212,47 @@ export default function GardenDetailPage({
           </div>
         </div>
 
-        {/* Vue 2D du jardin avec Canvas */}
+        {/* Vue du jardin (2D ou 3D) */}
         {garden && gardenPlants.length > 0 && (
           <div className="mb-6 rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
-            <GardenCanvas
-              width={garden.width}
-              height={garden.height}
-              plants={gardenPlants}
-            />
+            {/* Onglets pour basculer entre 2D et 3D */}
+            <div className="mb-4 flex gap-2 border-b border-gray-200">
+              <button
+                onClick={() => setViewMode("2D")}
+                className={`px-4 py-2 font-semibold transition-colors ${
+                  viewMode === "2D"
+                    ? "border-b-2 border-[var(--btn-primary2)] text-[var(--btn-primary2)]"
+                    : "text-gray-600 hover:text-gray-800"
+                }`}
+              >
+                Vue 2D
+              </button>
+              <button
+                onClick={() => setViewMode("3D")}
+                className={`px-4 py-2 font-semibold transition-colors ${
+                  viewMode === "3D"
+                    ? "border-b-2 border-[var(--btn-primary2)] text-[var(--btn-primary2)]"
+                    : "text-gray-600 hover:text-gray-800"
+                }`}
+              >
+                Vue 3D
+              </button>
+            </div>
+
+            {/* Contenu selon le mode sélectionné */}
+            {viewMode === "2D" ? (
+              <GardenCanvas
+                width={garden.width}
+                height={garden.height}
+                plants={gardenPlants}
+              />
+            ) : (
+              <Garden3D
+                width={garden.width}
+                height={garden.height}
+                plants={gardenPlants}
+              />
+            )}
           </div>
         )}
 

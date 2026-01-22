@@ -19,6 +19,8 @@ interface GardenPlant {
   pos_y: number;
   length?: number | null;
   width?: number | null;
+  spacing?: number | null;
+  height?: number | null;
   planted_on: string;
   expected_harvest: string;
   notes: string;
@@ -108,9 +110,12 @@ export default function GardenCanvas({
 
       const plantLengthPx = metersToPixels(plantLength);
       const plantWidthPx = metersToPixels(plantWidth);
-      const plantSpacing = plant.plant_id.spacing
-        ? metersToPixels(plant.plant_id.spacing)
-        : metersToPixels(0.1);
+      // Utiliser spacing de garden_plants, sinon celui de plant_id, sinon valeur par défaut
+      const plantSpacing = plant.spacing !== null && plant.spacing !== undefined
+        ? metersToPixels(plant.spacing)
+        : (plant.plant_id.spacing
+          ? metersToPixels(plant.plant_id.spacing)
+          : metersToPixels(0.1));
 
       // Zone totale occupée (plante + spacing)
       const totalLength = plantLengthPx + plantSpacing * 2;

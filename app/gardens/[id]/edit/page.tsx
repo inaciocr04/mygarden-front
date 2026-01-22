@@ -37,6 +37,8 @@ interface GardenPlant {
   pos_y: number;
   length?: number | null;
   width?: number | null;
+  spacing?: number | null;
+  height?: number | null;
   planted_on: string;
   expected_harvest: string;
   notes: string;
@@ -94,6 +96,8 @@ export default function EditGardenPage({
     status_id: number;
     length: number | "";
     width: number | "";
+    spacing: number | "";
+    height: number | "";
   } | null>(null);
 
   const { showNotification } = useNotification();
@@ -142,6 +146,8 @@ export default function EditGardenPage({
       status_id: plant.status_id?.id || 0,
       length: plant.length ?? "",
       width: plant.width ?? "",
+      spacing: plant.spacing ?? "",
+      height: plant.height ?? "",
     });
   };
 
@@ -223,6 +229,8 @@ export default function EditGardenPage({
             status_id: editFormData.status_id,
             length: editFormData.length !== "" ? editFormData.length : null,
             width: editFormData.width !== "" ? editFormData.width : null,
+            spacing: editFormData.spacing !== "" ? editFormData.spacing : null,
+            height: editFormData.height !== "" ? editFormData.height : null,
           }),
         }
       );
@@ -251,6 +259,8 @@ export default function EditGardenPage({
           status_id: updatedPlant.status_id?.id || 0,
           length: updatedPlant.length ?? "",
           width: updatedPlant.width ?? "",
+          spacing: updatedPlant.spacing ?? "",
+          height: updatedPlant.height ?? "",
         });
       }
       await reloadPlants();
@@ -474,6 +484,57 @@ export default function EditGardenPage({
                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 bg-white"
                     placeholder="Valeur par défaut"
                   />
+                </div>
+              </div>
+
+              {/* Espacement et Hauteur */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)]">
+                    Espacement (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={editFormData.spacing}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        spacing:
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 bg-white"
+                    placeholder="Valeur par défaut"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)]">
+                    Hauteur (mètres)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={editFormData.height}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        height:
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 bg-white"
+                    placeholder="Valeur par défaut"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">
+                    Hauteur pour la vue 3D
+                  </p>
                 </div>
               </div>
 

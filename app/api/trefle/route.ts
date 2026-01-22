@@ -2,11 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 
 const TREFL_API_URL = "https://trefle.io/api/v1/plants";
 const TREFL_SEARCH_URL = "https://trefle.io/api/v1/plants/search";
-const TREFL_TOKEN =
-  process.env.NEXT_PUBLIC_TREFL_TOKEN_API ||
-  "usr-lr_9HLUbpqRGPrNP6yzhYzUtQyyevkMq8e6YuSyFCVA";
+const TREFL_TOKEN = process.env.NEXT_PUBLIC_TREFL_TOKEN_API;
 
 export async function GET(request: NextRequest) {
+  if (!TREFL_TOKEN) {
+    return NextResponse.json(
+      {
+        error: "Token Trefle non configuré",
+        details:
+          "La variable d'environnement NEXT_PUBLIC_TREFL_TOKEN_API n'est pas définie. Veuillez la configurer dans votre fichier .env.local",
+      },
+      { status: 500 }
+    );
+  }
+
   const searchParams = request.nextUrl.searchParams;
   const page = searchParams.get("page") || "1";
   const q = searchParams.get("q") || "";

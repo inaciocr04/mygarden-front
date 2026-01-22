@@ -70,6 +70,8 @@ export default function AddPlantToGardenPage({
   const [hoverY, setHoverY] = useState<number | null>(null);
   const [plantLength, setPlantLength] = useState<number | "">("");
   const [plantWidth, setPlantWidth] = useState<number | "">("");
+  const [plantSpacing, setPlantSpacing] = useState<number | "">("");
+  const [plantHeight, setPlantHeight] = useState<number | "">("");
   const [plantedOn, setPlantedOn] = useState<string>(
     new Date().toISOString().split("T")[0]
   );
@@ -370,11 +372,12 @@ export default function AddPlantToGardenPage({
       const previewLength =
         plantLength !== "" ? Number(plantLength) : defaultSize;
       const previewWidth = plantWidth !== "" ? Number(plantWidth) : defaultSize;
-      const plantSpacing = 2; // Espacement par défaut
+      // Utiliser spacing personnalisé si fourni, sinon valeur par défaut de 2
+      const previewSpacing = plantSpacing !== "" ? (typeof plantSpacing === "number" ? plantSpacing : Number(plantSpacing)) : 2;
 
       const previewLengthPx = metersToPixels(previewLength);
       const previewWidthPx = metersToPixels(previewWidth);
-      const spacingPx = metersToPixels(plantSpacing);
+      const spacingPx = metersToPixels(previewSpacing);
 
       // Zone totale avec spacing
       const totalLengthPx = previewLengthPx + spacingPx * 2;
@@ -474,6 +477,7 @@ export default function AddPlantToGardenPage({
     existingPlants,
     plantLength,
     plantWidth,
+    plantSpacing,
     hoverX,
     hoverY,
   ]);
@@ -593,7 +597,7 @@ export default function AddPlantToGardenPage({
     const defaultSize = 1; // Valeur par défaut du backend
     const finalLength = plantLength !== "" ? Number(plantLength) : defaultSize;
     const finalWidth = plantWidth !== "" ? Number(plantWidth) : defaultSize;
-    const plantSpacing = 2;
+    const finalSpacing = plantSpacing !== "" ? Number(plantSpacing) : 2;
 
     // Vérifier que la position est définie
     if (posX < 0 || posY < 0) {
@@ -609,7 +613,7 @@ export default function AddPlantToGardenPage({
       posY,
       finalLength,
       finalWidth,
-      plantSpacing
+      finalSpacing
     );
     if (!validation.valid) {
       if (validation.conflictingPlant) {
@@ -649,6 +653,8 @@ export default function AddPlantToGardenPage({
       notes: string;
       length?: number;
       width?: number;
+      spacing?: number;
+      height?: number;
     } = {
       trefle_plant_id: treflePlantId,
       status_id: statusId,
@@ -659,12 +665,18 @@ export default function AddPlantToGardenPage({
       notes: notes || "",
     };
 
-    // Ajouter length et width si fournis
+    // Ajouter length, width, spacing et height si fournis
     if (plantLength !== "") {
       requestData.length = Number(plantLength);
     }
     if (plantWidth !== "") {
       requestData.width = Number(plantWidth);
+    }
+    if (plantSpacing !== "" && plantSpacing !== null) {
+      requestData.spacing = Number(plantSpacing);
+    }
+    if (plantHeight !== "" && plantHeight !== null) {
+      requestData.height = Number(plantHeight);
     }
 
     console.log("✓ Validation OK");
@@ -1285,6 +1297,60 @@ export default function AddPlantToGardenPage({
                   Dimension verticale (axe Y)
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Espacement et Hauteur */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="plant_spacing"
+                className="block text-sm font-medium text-[var(--text-secondary)]"
+              >
+                Espacement (m) (optionnel)
+              </label>
+              <input
+                id="plant_spacing"
+                type="number"
+                step="0.1"
+                min="0"
+                value={plantSpacing}
+                onChange={(e) =>
+                  setPlantSpacing(
+                    e.target.value === "" ? "" : Number(e.target.value)
+                  )
+                }
+                placeholder="Espacement"
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Espacement entre les plantes
+              </p>
+            </div>
+            <div>
+              <label
+                htmlFor="plant_height"
+                className="block text-sm font-medium text-[var(--text-secondary)]"
+              >
+                Hauteur (m) (optionnel)
+              </label>
+              <input
+                id="plant_height"
+                type="number"
+                step="0.1"
+                min="0"
+                value={plantHeight}
+                onChange={(e) =>
+                  setPlantHeight(
+                    e.target.value === "" ? "" : Number(e.target.value)
+                  )
+                }
+                placeholder="Hauteur"
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Hauteur pour la vue 3D
+              </p>
             </div>
           </div>
 
