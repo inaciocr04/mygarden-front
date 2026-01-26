@@ -48,6 +48,7 @@ export default function ProductionsPage() {
   const [selectedGardenId, setSelectedGardenId] = useState<number | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingLog, setEditingLog] = useState<ProductionLog | null>(null);
   const [formData, setFormData] = useState({
     garden_plant_id: "",
     harvested_quantity: "",
@@ -196,41 +197,92 @@ export default function ProductionsPage() {
     };
   })();
 
+  const handleEdit = (log: ProductionLog) => {
+    setEditingLog(log);
+    setFormData({
+      garden_plant_id: log.garden_plant_id.id.toString(),
+      harvested_quantity: log.harvested_quantity.toString(),
+      unit: log.unit || "g",
+      date: log.date.split("T")[0],
+      notes: log.notes || "",
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (logId: number) => {
+    if (!confirm("Êtes-vous sûr de vouloir supprimer cette récolte ?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/production-logs/${logId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        showNotification("error", errorData.error || "Erreur lors de la suppression");
+        return;
+      }
+
+      showNotification("success", "Récolte supprimée avec succès");
+      window.location.reload();
+    } catch (err) {
+      showNotification("error", "Erreur lors de la suppression de la récolte");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedGardenId) return;
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(
-        `${API_URL}/api/garden/${selectedGardenId}/production-logs`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-          body: JSON.stringify({
+      const url = editingLog
+        ? `${API_URL}/api/production-logs/${editingLog.id}`
+        : `${API_URL}/api/garden/${selectedGardenId}/production-logs`;
+      const method = editingLog ? "PUT" : "POST";
+
+      // Pour l'édition, on n'envoie pas garden_plant_id car il ne peut pas être modifié
+      const requestBody = editingLog
+        ? {
+            harvested_quantity: Number(formData.harvested_quantity),
+            unit: formData.unit,
+            date: formData.date,
+            notes: formData.notes,
+          }
+        : {
             garden_plant_id: Number(formData.garden_plant_id),
             harvested_quantity: Number(formData.harvested_quantity),
             unit: formData.unit,
             date: formData.date,
             notes: formData.notes,
-          }),
-        }
-      );
+          };
+
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
         const errorMessage =
-          data.error || data.message || "Erreur lors de l'ajout de la récolte";
+          data.error || data.message || (editingLog ? "Erreur lors de la modification de la récolte" : "Erreur lors de l'ajout de la récolte");
         showNotification("error", errorMessage);
         return;
       }
 
-      showNotification("success", "Récolte ajoutée avec succès !");
+      showNotification("success", editingLog ? "Récolte modifiée avec succès !" : "Récolte ajoutée avec succès !");
       setShowForm(false);
+      setEditingLog(null);
       setFormData({
         garden_plant_id: "",
         harvested_quantity: "",
@@ -238,14 +290,14 @@ export default function ProductionsPage() {
         date: new Date().toISOString().split("T")[0],
         notes: "",
       });
-      // Recharger la page pour afficher la nouvelle récolte
+      // Recharger la page pour afficher les changements
       window.location.reload();
     } catch (err) {
       showNotification(
         "error",
         err instanceof Error
           ? err.message
-          : "Erreur lors de l'ajout de la récolte"
+          : (editingLog ? "Erreur lors de la modification de la récolte" : "Erreur lors de l'ajout de la récolte")
       );
     } finally {
       setIsSubmitting(false);
@@ -253,7 +305,7 @@ export default function ProductionsPage() {
   };
 
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div className="min-h-screen py-8 px-4 ">
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-3xl font-bold text-black">Récoltes</h1>
@@ -446,9 +498,10 @@ export default function ProductionsPage() {
         {selectedGardenId && showForm && (
           <div 
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-lg"
-            onClick={(e) => {
+                onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setShowForm(false);
+                setEditingLog(null);
                 setFormData({
                   garden_plant_id: "",
                   harvested_quantity: "",
@@ -459,10 +512,11 @@ export default function ProductionsPage() {
               }
             }}
           >
-            <div className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+            <div className="relative w-full max-w-md rounded-lg bg-[var(--bg-gradient)] p-6 shadow-xl">
               <button
                 onClick={() => {
                   setShowForm(false);
+                  setEditingLog(null);
                   setFormData({
                     garden_plant_id: "",
                     harvested_quantity: "",
@@ -489,7 +543,7 @@ export default function ProductionsPage() {
                 </svg>
               </button>
               <h2 className="mb-4 text-xl font-semibold text-gray-900">
-                Ajouter une récolte
+                {editingLog ? "Modifier la récolte" : "Ajouter une récolte"}
               </h2>
               <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -502,11 +556,12 @@ export default function ProductionsPage() {
                 <select
                   id="garden_plant_id"
                   required
+                  disabled={!!editingLog}
                   value={formData.garden_plant_id}
                   onChange={(e) =>
                     setFormData({ ...formData, garden_plant_id: e.target.value })
                   }
-                  className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
+                  className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
                   <option value="">Sélectionner une plante</option>
                   {gardenPlants.map((gp) => (
@@ -515,6 +570,11 @@ export default function ProductionsPage() {
                     </option>
                   ))}
                 </select>
+                {editingLog && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    La plante ne peut pas être modifiée pour une récolte existante
+                  </p>
+                )}
               </div>
 
               <div>
@@ -596,19 +656,22 @@ export default function ProductionsPage() {
                   disabled={isSubmitting}
                   className="flex-1 rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)] disabled:opacity-50"
                 >
-                  {isSubmitting ? "Ajout en cours..." : "Ajouter la récolte"}
+                  {isSubmitting 
+                    ? (editingLog ? "Modification en cours..." : "Ajout en cours...") 
+                    : (editingLog ? "Modifier la récolte" : "Ajouter la récolte")}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setShowForm(false);
-                  setFormData({
-                    garden_plant_id: "",
-                    harvested_quantity: "",
-                    unit: "g",
-                    date: new Date().toISOString().split("T")[0],
-                    notes: "",
-                  });
+                    setEditingLog(null);
+                    setFormData({
+                      garden_plant_id: "",
+                      harvested_quantity: "",
+                      unit: "g",
+                      date: new Date().toISOString().split("T")[0],
+                      notes: "",
+                    });
                   }}
                   className="rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50"
                 >
@@ -662,6 +725,20 @@ export default function ProductionsPage() {
                               </p>
                             )}
                           </div>
+                        </div>
+                        <div className="ml-4 flex gap-2">
+                          <button
+                            onClick={() => handleEdit(log)}
+                            className="rounded-md bg-[var(--btn-primary2)] px-3 py-1 text-sm text-white hover:bg-[var(--btn-hover)]"
+                          >
+                            Modifier
+                          </button>
+                          <button
+                            onClick={() => handleDelete(log.id)}
+                            className="rounded-md bg-[var(--alert)] px-3 py-1 text-sm text-white hover:bg-[var(--alert)]/80"
+                          >
+                            Supprimer
+                          </button>
                         </div>
                       </div>
                     </div>

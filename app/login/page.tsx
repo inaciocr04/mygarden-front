@@ -55,7 +55,7 @@ export default function LoginPage() {
         localStorage.setItem("token", token);
         // Déclencher un événement pour mettre à jour la navigation
         window.dispatchEvent(new Event("authChange"));
-        router.push("/plants");
+        router.push("/gardens");
       } else {
         setError("Token non reçu dans la réponse");
       }

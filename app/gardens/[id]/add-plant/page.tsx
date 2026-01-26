@@ -800,7 +800,7 @@ export default function AddPlantToGardenPage({
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[var(--bg-secondary)]"
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
           />
           {trefleData?.meta && (
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -998,7 +998,7 @@ export default function AddPlantToGardenPage({
               disabled={
                 statusesLoading === "Loading..." || statuses.length === 0
               }
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <option value="">
                 {statusesLoading === "Loading..."
@@ -1150,7 +1150,7 @@ export default function AddPlantToGardenPage({
                       setPosX(value === "" ? -1 : Math.round(Number(value)));
                     }}
                     placeholder="Cliquez sur le plan"
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                   />
                   <p className="mt-1 text-xs text-gray-500">
                     Max: {garden.width}m
@@ -1175,7 +1175,7 @@ export default function AddPlantToGardenPage({
                       setPosY(value === "" ? -1 : Math.round(Number(value)));
                     }}
                     placeholder="Cliquez sur le plan"
-                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                   />
                   <p className="mt-1 text-xs text-gray-500">
                     Max: {garden.height}m
@@ -1207,7 +1207,7 @@ export default function AddPlantToGardenPage({
                     setPosX(value === "" ? -1 : Math.round(Number(value)));
                   }}
                   placeholder="Cliquez sur le plan"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                 />
               </div>
 
@@ -1230,7 +1230,7 @@ export default function AddPlantToGardenPage({
                     setPosY(value === "" ? -1 : Math.round(Number(value)));
                   }}
                   placeholder="Cliquez sur le plan"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                 />
               </div>
             </>
@@ -1266,7 +1266,7 @@ export default function AddPlantToGardenPage({
                     )
                   }
                   placeholder="Longueur"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   Dimension horizontale (axe X)
@@ -1291,7 +1291,7 @@ export default function AddPlantToGardenPage({
                     )
                   }
                   placeholder="Largeur"
-                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
                 />
                 <p className="mt-1 text-xs text-gray-500">
                   Dimension verticale (axe Y)
@@ -1321,7 +1321,7 @@ export default function AddPlantToGardenPage({
                   )
                 }
                 placeholder="Espacement"
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
               />
               <p className="mt-1 text-xs text-gray-500">
                 Espacement entre les plantes
@@ -1346,7 +1346,7 @@ export default function AddPlantToGardenPage({
                   )
                 }
                 placeholder="Hauteur"
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
               />
               <p className="mt-1 text-xs text-gray-500">
                 Hauteur pour la vue 3D
@@ -1367,7 +1367,7 @@ export default function AddPlantToGardenPage({
               value={plantedOn}
               onChange={(e) => setPlantedOn(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
             />
           </div>
 
@@ -1383,7 +1383,7 @@ export default function AddPlantToGardenPage({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)]bg-[var(--bg-secondary)]"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
             />
           </div>
 
