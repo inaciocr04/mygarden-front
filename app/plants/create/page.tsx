@@ -83,9 +83,9 @@ export default function CreatePlantPage() {
     }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-lg dark:bg-zinc-900">
-        <h1 className="mb-6 text-2xl font-bold text-black dark:text-white">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] py-4 sm:py-8 px-4">
+      <div className="w-full max-w-md rounded-lg bg-[var(--bg-gradient)] p-4 sm:p-6 md:p-8 shadow-lg">
+        <h1 className="mb-4 sm:mb-6 text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)]">
           Création de plante
         </h1>
 

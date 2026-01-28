@@ -89,26 +89,26 @@ export default function TreflePlantsPage() {
   const plants = trefleData?.data || [];
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black py-8 px-4">
+    <div className="min-h-screen bg-[var(--bg-primary)] py-4 sm:py-8 px-4">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-black dark:text-white mb-2">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)] mb-1 sm:mb-2">
             Plantes de l&apos;API Trefle
           </h1>
           {trefleData?.meta && (
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
               Total: {trefleData.meta.total.toLocaleString()} plantes
             </p>
           )}
         </div>
 
         {/* Filtres */}
-        <div className="mb-6 bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold text-black dark:text-white mb-4">
+        <div className="mb-4 sm:mb-6 bg-[var(--bg-gradient)] rounded-lg shadow-md p-4 sm:p-6">
+          <h2 className="text-base sm:text-lg font-semibold text-[var(--text-primary)] mb-3 sm:mb-4">
             Recherche
           </h2>
-          <div className="flex gap-4">
-            <div className="flex-1">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <div className="flex-1 min-w-0">
               <label
                 htmlFor="search"
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
@@ -129,8 +129,9 @@ export default function TreflePlantsPage() {
             {filters.q && (
               <div className="flex items-end">
                 <button
+                  type="button"
                   onClick={() => setFilters({ q: "" })}
-                  className="px-4 py-2 rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-zinc-700 dark:text-gray-300 dark:hover:bg-zinc-600"
+                  className="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-md bg-[var(--bg-secondary)] text-[var(--text-primary)] border border-gray-300 hover:bg-gray-200 dark:bg-zinc-700 dark:text-gray-300 dark:hover:bg-zinc-600"
                 >
                   Réinitialiser
                 </button>
@@ -257,28 +258,31 @@ export default function TreflePlantsPage() {
         </div>
 
         {trefleData?.links && !filters.q && (
-          <div className="mt-8 flex justify-center items-center gap-4">
+          <div className="mt-6 sm:mt-8 flex flex-wrap justify-center items-center gap-2 sm:gap-4">
             <button
+              type="button"
               onClick={() => setPage(1)}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Première
             </button>
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Précédent
             </button>
-            <span className="text-gray-700 dark:text-gray-300">
+            <span className="text-sm sm:text-base text-[var(--text-secondary)] px-2">
               Page {page}
             </span>
             <button
+              type="button"
               onClick={() => setPage((p) => p + 1)}
               disabled={!trefleData.links.next}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Suivant
             </button>

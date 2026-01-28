@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import useFetch from "../../services/useEffect";
 import { useNotification } from "../../contexts/NotificationContext";
+import { Button, Card, Alert, Modal } from "../../components/ui";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -305,25 +306,24 @@ export default function ProductionsPage() {
   };
 
   return (
-    <div className="min-h-screen py-8 px-4 ">
+    <div className="min-h-screen py-4 sm:py-8 px-4">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-black">Récoltes</h1>
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)]">
+            Récoltes
+          </h1>
           {selectedGardenId && gardenPlants.length > 0 && (
-            <button
-              onClick={() => setShowForm(true)}
-              className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
-            >
+            <Button onClick={() => setShowForm(true)} className="min-h-[44px] w-full sm:w-auto flex items-center justify-center">
               + Ajouter une récolte
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Message si aucun gardenId n'est fourni */}
         {!selectedGardenId && (
-          <div className="mb-6 rounded-lg bg-yellow-50 p-4 text-yellow-800">
+          <Alert variant="warning" className="mb-6 rounded-lg bg-yellow-50 p-4 text-yellow-800 border-yellow-200">
             Aucun jardin spécifié. Veuillez accéder à cette page depuis un jardin.
-          </div>
+          </Alert>
         )}
 
         {/* Sélecteur d'année */}
@@ -415,7 +415,7 @@ export default function ProductionsPage() {
         {selectedGardenId && productionLogs.length > 0 && (
           <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Graphique d'évolution par mois */}
-            <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+            <Card variant="elevated" padding="lg">
               <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
                 Évolution des récoltes
               </h2>
@@ -451,10 +451,10 @@ export default function ProductionsPage() {
               ) : (
                 <p className="text-gray-600">Aucune donnée disponible</p>
               )}
-            </div>
+            </Card>
 
             {/* Récoltes par plante */}
-            <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+            <Card variant="elevated" padding="lg">
               <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
                 Récoltes par plante
               </h2>
@@ -490,61 +490,26 @@ export default function ProductionsPage() {
               ) : (
                 <p className="text-gray-600">Aucune donnée disponible</p>
               )}
-            </div>
+            </Card>
           </div>
         )}
 
         {/* Modal pour ajouter une récolte */}
         {selectedGardenId && showForm && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-lg"
-                onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setShowForm(false);
-                setEditingLog(null);
-                setFormData({
-                  garden_plant_id: "",
-                  harvested_quantity: "",
-                  unit: "g",
-                  date: new Date().toISOString().split("T")[0],
-                  notes: "",
-                });
-              }
+          <Modal
+            title={editingLog ? "Modifier la récolte" : "Ajouter une récolte"}
+            onClose={() => {
+              setShowForm(false);
+              setEditingLog(null);
+              setFormData({
+                garden_plant_id: "",
+                harvested_quantity: "",
+                unit: "g",
+                date: new Date().toISOString().split("T")[0],
+                notes: "",
+              });
             }}
           >
-            <div className="relative w-full max-w-md rounded-lg bg-[var(--bg-gradient)] p-6 shadow-xl">
-              <button
-                onClick={() => {
-                  setShowForm(false);
-                  setEditingLog(null);
-                  setFormData({
-                    garden_plant_id: "",
-                    harvested_quantity: "",
-                    unit: "g",
-                    date: new Date().toISOString().split("T")[0],
-                    notes: "",
-                  });
-                }}
-                className="absolute right-4 top-4 text-gray-400 hover:text-gray-600"
-                aria-label="Fermer"
-              >
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-              <h2 className="mb-4 text-xl font-semibold text-gray-900">
-                {editingLog ? "Modifier la récolte" : "Ajouter une récolte"}
-              </h2>
               <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label
@@ -561,7 +526,7 @@ export default function ProductionsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, garden_plant_id: e.target.value })
                   }
-                  className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full rounded-md border border-gray-300 bg-[#fafaf7] px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                 >
                   <option value="">Sélectionner une plante</option>
                   {gardenPlants.map((gp) => (
@@ -595,7 +560,7 @@ export default function ProductionsPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, harvested_quantity: e.target.value })
                     }
-                    className="flex-1 rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
+                    className="flex-1 rounded-md border border-gray-300 bg-[#fafaf7] px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
                     placeholder="Ex: 2.5"
                   />
                   <select
@@ -604,7 +569,7 @@ export default function ProductionsPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, unit: e.target.value })
                     }
-                    className="rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
+                    className="rounded-md border border-gray-300 bg-[#fafaf7] px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
                   >
                     <option value="g">g (grammes)</option>
                     <option value="kg">kg (kilos)</option>
@@ -627,7 +592,7 @@ export default function ProductionsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, date: e.target.value })
                   }
-                  className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
+                  className="w-full rounded-md border border-gray-300 bg-[#fafaf7] px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
                 />
               </div>
 
@@ -645,23 +610,24 @@ export default function ProductionsPage() {
                     setFormData({ ...formData, notes: e.target.value })
                   }
                   rows={3}
-                  className="w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
+                  className="w-full rounded-md border border-gray-300 bg-[#fafaf7] px-4 py-2 text-gray-700 focus:border-[var(--btn-primary2)] focus:outline-none"
                   placeholder="Notes optionnelles sur la récolte..."
                 />
               </div>
 
               <div className="flex gap-2">
-                <button
+                <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)] disabled:opacity-50"
+                  className="flex-1"
                 >
                   {isSubmitting 
                     ? (editingLog ? "Modification en cours..." : "Ajout en cours...") 
                     : (editingLog ? "Modifier la récolte" : "Ajouter la récolte")}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => {
                     setShowForm(false);
                     setEditingLog(null);
@@ -673,25 +639,23 @@ export default function ProductionsPage() {
                       notes: "",
                     });
                   }}
-                  className="rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50"
                 >
                   Annuler
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          </Modal>
         )}
 
         {/* Liste des productionLogs */}
         {selectedGardenId && (
           <>
             {productionLogsLoading === "Loading..." ? (
-              <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+              <Card variant="elevated" padding="lg">
                 <p>Chargement des récoltes...</p>
-              </div>
+              </Card>
             ) : sortedProductionLogs.length > 0 ? (
-              <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+              <Card variant="elevated" padding="lg">
                 <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
                   Récoltes {selectedYear ? `de ${selectedYear}` : ""} ({sortedProductionLogs.length})
                 </h2>
@@ -727,26 +691,20 @@ export default function ProductionsPage() {
                           </div>
                         </div>
                         <div className="ml-4 flex gap-2">
-                          <button
-                            onClick={() => handleEdit(log)}
-                            className="rounded-md bg-[var(--btn-primary2)] px-3 py-1 text-sm text-white hover:bg-[var(--btn-hover)]"
-                          >
+                          <Button size="sm" onClick={() => handleEdit(log)}>
                             Modifier
-                          </button>
-                          <button
-                            onClick={() => handleDelete(log.id)}
-                            className="rounded-md bg-[var(--alert)] px-3 py-1 text-sm text-white hover:bg-[var(--alert)]/80"
-                          >
+                          </Button>
+                          <Button size="sm" variant="danger" onClick={() => handleDelete(log.id)}>
                             Supprimer
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
             ) : productionLogs.length > 0 ? (
-              <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+              <Card variant="elevated" padding="lg">
                 <p className="text-gray-600">
                   Aucune récolte enregistrée pour l'année {selectedYear}.
                 </p>
@@ -755,13 +713,13 @@ export default function ProductionsPage() {
                     <>Années disponibles : {availableYears.join(", ")}</>
                   )}
                 </p>
-              </div>
+              </Card>
             ) : (
-              <div className="rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+              <Card variant="elevated" padding="lg">
                 <p className="text-gray-600">
                   Aucune récolte enregistrée pour ce jardin.
                 </p>
-              </div>
+              </Card>
             )}
           </>
         )}

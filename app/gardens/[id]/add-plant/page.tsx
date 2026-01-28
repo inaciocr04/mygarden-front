@@ -773,14 +773,14 @@ export default function AddPlantToGardenPage({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] py-8 px-4">
+    <div className="min-h-screen bg-[var(--bg-primary)] py-4 sm:py-8 px-4">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-2">
+        <div className="mb-4 sm:mb-8">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)] mb-1 sm:mb-2">
             Ajouter une plante au jardin
           </h1>
           {garden && (
-            <p className="text-[var(--text-secondary)]">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)]">
               Jardin: <strong>{garden.name}</strong> ({garden.width}m ×{" "}
               {garden.height}m)
             </p>
@@ -788,7 +788,7 @@ export default function AddPlantToGardenPage({
         </div>
 
         {/* Recherche */}
-        <div className="mb-6 bg-[var(--bg-gradient)] rounded-lg shadow-md p-6">
+        <div className="mb-4 sm:mb-6 bg-[var(--bg-gradient)] rounded-lg shadow-md p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">
             Rechercher une plante
           </h2>
@@ -800,7 +800,7 @@ export default function AddPlantToGardenPage({
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
+            className="w-full min-h-[44px] rounded-md border border-gray-300 px-3 py-2 text-base text-black shadow-sm focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-[var(--btn-primary2)] bg-[#fafaf7]"
           />
           {trefleData?.meta && (
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -913,12 +913,12 @@ export default function AddPlantToGardenPage({
 
         {/* Pagination */}
         {trefleData && trefleData.links && (
-          <div className="flex justify-center items-center gap-4 mb-8">
+          <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-4 mb-6 sm:mb-8">
             <button
               type="button"
               onClick={() => setPage(1)}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Première
             </button>
@@ -926,20 +926,20 @@ export default function AddPlantToGardenPage({
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Précédent
             </button>
-            <span className="text-[var(--text-secondary)]">
+            <span className="text-sm sm:text-base text-[var(--text-secondary)] px-2">
               Page {page}
               {trefleData.meta &&
-                ` sur ${Math.ceil(trefleData.meta.total / 20)}`}
+                ` / ${Math.ceil(trefleData.meta.total / 20)}`}
             </span>
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
               disabled={!trefleData.links.next}
-              className="px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-md bg-[var(--btn-primary2)] text-white text-sm sm:text-base hover:bg-[var(--btn-hover)] disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
             >
               Suivant
             </button>
@@ -949,7 +949,7 @@ export default function AddPlantToGardenPage({
         {/* Formulaire pour les autres champs */}
         <form
           onSubmit={handleSubmit}
-          className="bg-[var(--bg-gradient)] rounded-lg shadow-md p-6 space-y-4"
+          className="bg-[var(--bg-gradient)] rounded-lg shadow-md p-4 sm:p-6 space-y-4"
         >
           {!treflePlantId && (
             <div className="rounded-md bg-[var(--warning)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--warning)]">

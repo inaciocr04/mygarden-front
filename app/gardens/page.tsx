@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useFetch from "../../services/useEffect";
-import Link from "next/link";
 import { useNotification } from "../../contexts/NotificationContext";
+import { Button, Card, Alert } from "../../components/ui";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -70,22 +70,21 @@ export default function GardensPage() {
     }
   };
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div className="min-h-screen py-4 sm:py-8 px-4">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-black">Mes Jardins</h1>
-          <Link
-            href="/gardens/create"
-            className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
-          >
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)]">
+            Mes Jardins
+          </h1>
+          <Button as="link" href="/gardens/create" className="min-h-[44px] flex items-center justify-center w-full sm:w-auto">
             + Créer un jardin
-          </Link>
+          </Button>
         </div>
         {loading === "Loading..." && (
           <p className="text-[var(--text-secondary)]">Chargement...</p>
         )}
         {error && (
-          <div className="rounded-md bg-[var(--alert)]/20 p-4 text-[var(--text-primary)] border border-[var(--alert)]">
+          <Alert variant="error" className="p-4">
             <p>Erreur : {String(error)}</p>
             {String(error).includes("Non authentifié") && (
               <a
@@ -95,34 +94,30 @@ export default function GardensPage() {
                 Se connecter
               </a>
             )}
-          </div>
+          </Alert>
         )}
         {gardens.length === 0 && loading !== "Loading..." && !error && (
           <div className="rounded-lg bg-[var(--bg-gradient)] p-8 text-center shadow-md">
             <p className="mb-4 text-[var(--text-secondary)]">
               Aucun jardin trouvé.
             </p>
-            <Link
-              href="/gardens/create"
-              className="inline-block rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
-            >
+            <Button as="link" href="/gardens/create">
               Créer votre premier jardin
-            </Link>
+            </Button>
           </div>
         )}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {gardens.map((garden: Gardens) => (
-            <div
-              key={garden.id}
-              className="rounded-lg bg-[var(--bg-secondary)] p-4 shadow-md"
-            >
+            <Card key={garden.id}>
               <div className="flex items-center justify-between">
                 <h2 className="mb-2 text-xl font-semibold text-[var(--text-primary)]">
                   {garden.name}
                 </h2>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => handleDeleteGarden(garden.id)}
-                  className="rounded-md bg-[var(--bg-gradient)] p-2 text-[var(--alert)] hover:bg-[var(--alert)]/20"
+                  className="p-2"
                   title="Supprimer le jardin"
                 >
                   <svg
@@ -139,7 +134,7 @@ export default function GardensPage() {
                       d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
                     />
                   </svg>
-                </button>
+                </Button>
               </div>
               <div className="flex items-start gap-6 text-black">
                 <p className="mb-4 text-sm">
@@ -158,20 +153,14 @@ export default function GardensPage() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Link
-                  href={`/gardens/${garden.id}`}
-                  className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-sm text-white hover:bg-[var(--btn-hover)]"
-                >
+                <Button as="link" href={`/gardens/${garden.id}`} size="sm">
                   Voir le jardin
-                </Link>
-                <Link
-                  href={`/gardens/${garden.id}/add-plant`}
-                  className="rounded-md bg-[var(--bg-gradient)] px-4 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] hover:text-white transition-colors"
-                >
+                </Button>
+                <Button as="link" href={`/gardens/${garden.id}/add-plant`} variant="secondary" size="sm">
                   Ajouter une plante
-                </Link>
+                </Button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

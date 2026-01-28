@@ -317,34 +317,34 @@ export default function EditGardenPage({
   }
 
   return (
-    <div className="mx-16 min-h-screen py-4">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-black">
-            Édition du jardin : {garden.name}
+    <div className="mx-4 sm:mx-6 md:mx-16 min-h-screen py-4">
+      <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)] truncate">
+            Édition : {garden.name}
           </h1>
-          <p className="mt-2 text-[var(--text-secondary)]">
+          <p className="mt-1 sm:mt-2 text-sm text-[var(--text-secondary)]">
             Dimensions: {garden.width}m × {garden.height}m
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-shrink-0">
           <Link
             href={`/gardens/${gardenId}`}
-            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50bg-[var(--bg-secondary)]"
+            className="rounded-md border border-gray-300 bg-[var(--bg-secondary)] px-3 py-2 sm:px-4 text-sm sm:text-base text-[var(--text-primary)] hover:bg-gray-100 min-h-[44px] flex items-center"
           >
             Retour au jardin
           </Link>
         </div>
       </div>
 
-      {/* Vue d'édition : Canvas à gauche et panneau à droite */}
-      <div className="mb-6 flex gap-4">
-        {/* Canvas à gauche */}
-        <div className="flex-1 min-w-0 max-w-[calc(100%-28rem)] rounded-lg bg-[var(--bg-gradient)] p-4 shadow-lg">
-          <h2 className="mb-2 text-xl font-semibold text-[var(--text-primary)]">
+      {/* Vue d'édition : canvas et panneau empilés sur mobile, côte à côte sur desktop */}
+      <div className="mb-6 flex flex-col lg:flex-row gap-4">
+        {/* Canvas */}
+        <div className="flex-1 min-w-0 rounded-lg bg-[var(--bg-gradient)] p-3 sm:p-4 shadow-lg order-2 lg:order-1">
+          <h2 className="mb-2 text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
             Plan du jardin
           </h2>
-          <p className="mb-2 text-sm text-[var(--text-secondary)]">
+          <p className="mb-2 text-xs sm:text-sm text-[var(--text-secondary)]">
             Cliquez sur une plante ou sur le bouton &quot;+&quot; d&apos;une
             plante pour la sélectionner et la modifier
           </p>
@@ -356,8 +356,8 @@ export default function EditGardenPage({
           )}
           {garden && (
             <div
-              className="overflow-auto"
-              style={{ maxHeight: "calc(100vh - 250px)" }}
+              className="overflow-auto -mx-1 px-1 min-w-0 [touch-action:pan-x_pan-y]"
+              style={{ maxHeight: "min(400px, calc(100vh - 280px))" }}
             >
               <GardenCanvas
                 width={garden.width}
@@ -370,7 +370,7 @@ export default function EditGardenPage({
             </div>
           )}
           {gardenPlants.length === 0 && (
-            <div className="mt-4 rounded-md bg-[var(--bg-secondary)] p-4 text-center text-[var(--text-secondary)]">
+            <div className="mt-4 rounded-md bg-[var(--bg-secondary)] p-4 text-center text-sm text-[var(--text-secondary)]">
               <p>Aucune plante dans ce jardin pour le moment.</p>
               <Link
                 href={`/gardens/${gardenId}/add-plant`}
@@ -382,10 +382,10 @@ export default function EditGardenPage({
           )}
         </div>
 
-        {/* Panneau d'édition à droite */}
+        {/* Panneau d'édition : au-dessus sur mobile, à droite sur desktop */}
         <div
-          className="w-96 flex-shrink-0 overflow-y-auto rounded-lg bg-[var(--bg-gradient)] p-4 shadow-lg"
-          style={{ maxHeight: "calc(100vh - 150px)" }}
+          className="w-full lg:w-96 flex-shrink-0 overflow-y-auto rounded-lg bg-[var(--bg-gradient)] p-3 sm:p-4 shadow-lg order-1 lg:order-2"
+          style={{ maxHeight: "min(360px, calc(100vh - 200px))" }}
         >
           <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
             Informations de la plante

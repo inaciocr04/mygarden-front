@@ -174,52 +174,58 @@ export default function GardenDetailPage({
     );
   }
 
+  const btnClass =
+    "rounded-md min-h-[44px] px-3 py-2 sm:px-4 text-sm sm:text-base whitespace-nowrap flex items-center justify-center";
+
   return (
-    <div className="min-h-screen py-8 px-4">
+    <div className="min-h-screen py-4 sm:py-8 px-4">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-black">{garden.name}</h1>
-            <p className="mt-2 text-gray-600">
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)] truncate">
+              {garden.name}
+            </h1>
+            <p className="mt-1 sm:mt-2 text-sm text-[var(--text-secondary)]">
               Dimensions: {garden.width}m × {garden.height}m
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 flex-shrink-0">
             <Link
               href={`/productions?gardenId=${gardenId}`}
-              className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
+              className={`${btnClass} bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)]`}
             >
-              Voir les récoltes
+              Récoltes
             </Link>
             <Link
               href={`/gardens/${gardenId}/add-plant`}
-              className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
+              className={`${btnClass} bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)]`}
             >
-              + Ajouter une plante
+              + Plante
             </Link>
             <Link
               href={`/gardens/${gardenId}/edit`}
-              className="rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)]"
+              className={`${btnClass} bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)]`}
             >
-              Modifier le jardin
+              Modifier
             </Link>
             <Link
               href="/gardens"
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className={`${btnClass} border border-gray-300 bg-[var(--bg-secondary)] text-[var(--text-primary)] hover:bg-gray-100`}
             >
               Retour
             </Link>
           </div>
         </div>
 
-        {/* Vue du jardin (2D ou 3D) */}
+        {/* Vue du jardin (2D ou 3D) — responsive mobile/desktop */}
         {garden && gardenPlants.length > 0 && (
-          <div className="mb-6 rounded-lg bg-[var(--bg-secondary)] p-6 shadow-lg">
+          <div className="mb-4 sm:mb-6 rounded-lg bg-[var(--bg-secondary)] p-3 sm:p-6 shadow-lg overflow-hidden overflow-x-auto min-w-0">
             {/* Onglets pour basculer entre 2D et 3D */}
-            <div className="mb-4 flex gap-2 border-b border-gray-200">
+            <div className="mb-3 sm:mb-4 flex gap-1 sm:gap-2 border-b border-gray-200 overflow-x-auto -mx-1 px-1">
               <button
+                type="button"
                 onClick={() => setViewMode("2D")}
-                className={`px-4 py-2 font-semibold transition-colors ${
+                className={`min-h-[44px] px-3 sm:px-4 py-2 font-semibold transition-colors text-sm sm:text-base flex-shrink-0 ${
                   viewMode === "2D"
                     ? "border-b-2 border-[var(--btn-primary2)] text-[var(--btn-primary2)]"
                     : "text-gray-600 hover:text-gray-800"
@@ -228,8 +234,9 @@ export default function GardenDetailPage({
                 Vue 2D
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode("3D")}
-                className={`px-4 py-2 font-semibold transition-colors ${
+                className={`min-h-[44px] px-3 sm:px-4 py-2 font-semibold transition-colors text-sm sm:text-base flex-shrink-0 ${
                   viewMode === "3D"
                     ? "border-b-2 border-[var(--btn-primary2)] text-[var(--btn-primary2)]"
                     : "text-gray-600 hover:text-gray-800"

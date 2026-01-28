@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import useFetch from "../../../services/useEffect";
 import { useRouter } from "next/navigation";
 import { useNotification } from "../../../contexts/NotificationContext";
+import { Button, Card, Alert } from "../../../components/ui";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -206,13 +206,13 @@ export default function CreatePlantPage() {
     }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] py-8 px-4">
-      <div className="w-full max-w-4xl rounded-lg bg-[var(--bg-gradient)] p-8 shadow-lg">
-        <h1 className="mb-6 text-2xl font-bold text-[var(--text-primary)]">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] py-4 sm:py-8 px-4">
+      <div className="w-full max-w-4xl rounded-lg bg-[var(--bg-gradient)] p-4 sm:p-6 md:p-8 shadow-lg">
+        <h1 className="mb-4 sm:mb-6 text-xl sm:text-2xl md:text-3xl font-bold text-[var(--text-primary)]">
           Création de jardin
         </h1>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
@@ -303,29 +303,25 @@ export default function CreatePlantPage() {
               </select>
             </div>
             {error && (
-              <div className="rounded-md bg-[var(--alert)]/20 p-3 text-sm text-[var(--text-primary)] border border-[var(--alert)]">
-                <strong>Erreur:</strong> {error}
-              </div>
+              <Alert variant="error" title="Erreur">
+                {error}
+              </Alert>
             )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-md bg-[var(--btn-primary2)] px-4 py-2 text-white hover:bg-[var(--btn-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <Button type="submit" disabled={loading} className="w-full min-h-[44px]">
               {loading ? "Création..." : "Créer"}
-            </button>
+            </Button>
           </form>
 
-          <div className="flex flex-col items-center justify-center">
-            <h2 className="mb-4 text-lg font-semibold text-[var(--text-primary)]">
+          <div className="flex flex-col items-center justify-center min-w-0">
+            <h2 className="mb-3 sm:mb-4 text-base sm:text-lg font-semibold text-[var(--text-primary)]">
               Aperçu du jardin
             </h2>
-            <div className="rounded-lg bg-[var(--bg-secondary)] p-4 shadow-md">
+            <Card className="w-full max-w-full overflow-x-auto">
               <canvas
                 ref={canvasRef}
-                className="rounded border border-gray-200"
+                className="rounded border border-gray-200 w-full max-w-[100%]"
               />
-            </div>
+            </Card>
             <p className="mt-2 text-xs text-[var(--text-secondary)]">
               Échelle automatique selon les dimensions
             </p>
