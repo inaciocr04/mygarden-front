@@ -387,7 +387,7 @@ export default function Garden3D({ width, height, plants }: Garden3DProps) {
   };
 
   return (
-    <div className="relative w-full h-[600px] rounded-lg overflow-hidden bg-[var(--bg-tertiary)]">
+    <div className="relative w-full min-h-[280px] h-[50vh] sm:h-[400px] md:h-[600px] rounded-lg overflow-hidden bg-[var(--bg-tertiary)]">
       <Canvas
         shadows
         camera={{ position: [cameraDistance, cameraDistance, cameraDistance], fov: 50 }}
