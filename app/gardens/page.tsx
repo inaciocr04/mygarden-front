@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import useFetch from "../../services/useEffect";
 import { useNotification } from "../../contexts/NotificationContext";
 import { Button, Card, Alert } from "../../components/ui";
+import LoadingPlant from "../../components/LoadingPlant";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -81,7 +82,7 @@ export default function GardensPage() {
           </Button>
         </div>
         {loading === "Loading..." && (
-          <p className="text-[var(--text-secondary)]">Chargement...</p>
+          <LoadingPlant message="Chargement des jardins..." />
         )}
         {error && (
           <Alert variant="error" className="p-4">

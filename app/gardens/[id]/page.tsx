@@ -6,6 +6,7 @@ import Link from "next/link";
 import GardenCanvas from "../../../components/GardenCanvas";
 import Garden3D from "../../../components/Garden3D";
 import { useNotification } from "../../../contexts/NotificationContext";
+import LoadingPlant from "../../../components/LoadingPlant";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -137,7 +138,7 @@ export default function GardenDetailPage({
   if (gardenLoading === "Loading...") {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p>Chargement...</p>
+        <LoadingPlant message="Chargement du jardin..." />
       </div>
     );
   }

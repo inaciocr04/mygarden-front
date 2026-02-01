@@ -5,6 +5,7 @@ import useFetch from "../../../../services/useEffect";
 import Link from "next/link";
 import GardenCanvas from "../../../../components/GardenCanvas";
 import { useNotification } from "../../../../contexts/NotificationContext";
+import LoadingPlant from "../../../../components/LoadingPlant";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -279,7 +280,7 @@ export default function EditGardenPage({
   if (gardenLoading === "Loading...") {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p>Chargement...</p>
+        <LoadingPlant message="Chargement du jardin..." />
       </div>
     );
   }
@@ -356,8 +357,7 @@ export default function EditGardenPage({
           )}
           {garden && (
             <div
-              className="overflow-auto -mx-1 px-1 min-w-0 [touch-action:pan-x_pan-y]"
-              style={{ maxHeight: "min(400px, calc(100vh - 280px))" }}
+              className="-mx-1 px-1 min-w-0 lg:overflow-auto lg:max-h-[calc(100vh-220px)]"
             >
               <GardenCanvas
                 width={garden.width}
@@ -384,8 +384,7 @@ export default function EditGardenPage({
 
         {/* Panneau d'édition : au-dessus sur mobile, à droite sur desktop */}
         <div
-          className="w-full lg:w-96 flex-shrink-0 overflow-y-auto rounded-lg bg-[var(--bg-gradient)] p-3 sm:p-4 shadow-lg order-1 lg:order-2"
-          style={{ maxHeight: "min(360px, calc(100vh - 200px))" }}
+          className="w-full lg:w-80 xl:w-96 flex-shrink-0 lg:overflow-y-auto rounded-lg bg-[var(--bg-gradient)] p-3 sm:p-4 shadow-lg order-1 lg:order-2 lg:max-h-[calc(100vh-180px)]"
         >
           <h2 className="mb-4 text-xl font-semibold text-[var(--text-primary)]">
             Informations de la plante

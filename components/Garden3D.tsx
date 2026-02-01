@@ -308,66 +308,67 @@ function PlantDetailsPanel({
     : (plant.plant_id.spacing || 0.2);
 
   return (
-    <div className="absolute right-4 top-4 w-80 rounded-lg bg-white p-6 shadow-xl z-10">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xl font-bold text-black">{plant.plant_id.name}</h3>
+    <div className="absolute left-2 right-2 top-2 sm:left-auto sm:right-4 sm:top-4 sm:w-80 rounded-lg bg-white p-4 sm:p-6 shadow-xl z-10">
+      <div className="mb-3 sm:mb-4 flex items-center justify-between gap-2">
+        <h3 className="text-lg sm:text-xl font-bold text-black truncate">{plant.plant_id.name}</h3>
         <button
           onClick={onClose}
-          className="text-gray-500 hover:text-gray-700"
+          className="flex-shrink-0 w-8 h-8 flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full"
+          aria-label="Fermer"
         >
           ✕
         </button>
       </div>
 
       {plant.plant_id.type_id && (
-        <p className="mb-4 text-sm text-gray-600">
-          Type: {plant.plant_id.type_id.name}
+        <p className="mb-3 sm:mb-4 text-sm text-gray-600">
+          <span className="font-medium text-gray-700">Type:</span> {plant.plant_id.type_id.name}
         </p>
       )}
 
-      <div className="space-y-3 text-sm">
-        <div>
-          <span className="font-medium text-gray-700">Position:</span>{" "}
+      <div className="space-y-2 sm:space-y-3 text-sm">
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Position:</span>
           <span className="text-gray-600">
             ({Math.round(plant.pos_x)}m, {Math.round(plant.pos_y)}m)
           </span>
         </div>
-        <div>
-          <span className="font-medium text-gray-700">Dimensions:</span>{" "}
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Dimensions:</span>
           <span className="text-gray-600">
             {plantLength.toFixed(1)}m × {plantWidth.toFixed(1)}m
           </span>
         </div>
-        <div>
-          <span className="font-medium text-gray-700">Hauteur:</span>{" "}
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Hauteur:</span>
           <span className="text-gray-600">{plantHeight.toFixed(2)}m</span>
         </div>
-        <div>
-          <span className="font-medium text-gray-700">Espacement:</span>{" "}
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Espacement:</span>
           <span className="text-gray-600">{plantSpacing.toFixed(2)}m</span>
         </div>
-        <div>
-          <span className="font-medium text-gray-700">Planté le:</span>{" "}
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Planté le:</span>
           <span className="text-gray-600">
             {new Date(plant.planted_on).toLocaleDateString("fr-FR")}
           </span>
         </div>
-        <div>
-          <span className="font-medium text-gray-700">Récolte prévue:</span>{" "}
+        <div className="flex flex-wrap gap-x-1">
+          <span className="font-medium text-gray-700">Récolte prévue:</span>
           <span className="text-gray-600">
             {new Date(plant.expected_harvest).toLocaleDateString("fr-FR")}
           </span>
         </div>
         {plant.status_id && (
-          <div>
-            <span className="font-medium text-gray-700">Statut:</span>{" "}
+          <div className="flex flex-wrap gap-x-1">
+            <span className="font-medium text-gray-700">Statut:</span>
             <span className="text-gray-600">{plant.status_id.name}</span>
           </div>
         )}
         {plant.notes && (
-          <div>
-            <span className="font-medium text-gray-700">Notes:</span>{" "}
-            <span className="text-gray-600">{plant.notes}</span>
+          <div className="flex flex-wrap gap-x-1">
+            <span className="font-medium text-gray-700">Notes:</span>
+            <span className="text-gray-600 break-words">{plant.notes}</span>
           </div>
         )}
       </div>

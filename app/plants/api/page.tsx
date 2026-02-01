@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import LoadingPlant from "../../../components/LoadingPlant";
 
 interface TreflePlant {
   id: number;
@@ -141,9 +142,7 @@ export default function TreflePlantsPage() {
         </div>
 
         {loading === "Loading..." && (
-          <div className="text-center py-12">
-            <p className="text-gray-600 dark:text-gray-400">Chargement...</p>
-          </div>
+          <LoadingPlant message="Chargement des plantes Trefle..." />
         )}
 
         {error && (

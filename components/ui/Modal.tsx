@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
+
 interface ModalProps {
   children: React.ReactNode;
   onClose: () => void;
   title?: string;
-  /** Cliquer sur l’overlay ferme la modale */
+  /** Contrôle l'affichage de la modale */
+  isOpen?: boolean;
+  /** Cliquer sur l'overlay ferme la modale */
   closeOnOverlayClick?: boolean;
 }
 
@@ -31,8 +35,25 @@ export default function Modal({
   children,
   onClose,
   title,
+  isOpen = true,
   closeOnOverlayClick = true,
 }: ModalProps) {
+  // Bloquer le scroll du body quand la modal est ouverte
+  useEffect(() => {
+    if (isOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isOpen]);
+
+  // Ne pas afficher si isOpen est false
+  if (!isOpen) {
+    return null;
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-lg p-4 sm:p-6"

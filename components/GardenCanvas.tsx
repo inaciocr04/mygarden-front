@@ -80,6 +80,7 @@ export default function GardenCanvas({
     offsetX: number;
     offsetY: number;
   } | null>(null);
+  const [hasCollision, setHasCollision] = useState(false);
 
   // Mobile : pan (avec seuil pour laisser le tap déclencher le clic) + pinch + déplacement plante (édition)
   const PAN_THRESHOLD_PX = 10;
@@ -173,6 +174,82 @@ export default function GardenCanvas({
       };
     },
     [metersToPixels]
+  );
+
+  // Vérifier si une plante à une position donnée chevauche une autre plante ou sort du jardin
+  const checkCollision = useCallback(
+    (movingPlantId: number, newPosX: number, newPosY: number): boolean => {
+      // Trouver la plante qu'on déplace
+      const movingPlant = plants.find((p) => p.id === movingPlantId);
+      if (!movingPlant) return false;
+
+      // Calculer les dimensions de la plante qu'on déplace
+      const defaultSize = movingPlant.plant_id.width
+        ? movingPlant.plant_id.width
+        : PLANT_SIZE / SCALE;
+      const movingLength =
+        movingPlant.length !== null && movingPlant.length !== undefined
+          ? movingPlant.length
+          : defaultSize;
+      const movingWidth =
+        movingPlant.width !== null && movingPlant.width !== undefined
+          ? movingPlant.width
+          : defaultSize;
+      const movingSpacing =
+        movingPlant.spacing !== null && movingPlant.spacing !== undefined
+          ? movingPlant.spacing
+          : movingPlant.plant_id.spacing || 0.1;
+
+      // Zone totale de la plante qu'on déplace (avec spacing)
+      const movingLeft = newPosX - movingLength / 2 - movingSpacing;
+      const movingRight = newPosX + movingLength / 2 + movingSpacing;
+      const movingTop = newPosY - movingWidth / 2 - movingSpacing;
+      const movingBottom = newPosY + movingWidth / 2 + movingSpacing;
+
+      // Vérifier les collisions avec les bords du jardin (incluant le spacing)
+      if (movingLeft < 0 || movingRight > width || movingTop < 0 || movingBottom > height) {
+        return true;
+      }
+
+      // Vérifier la collision avec chaque autre plante
+      for (const otherPlant of plants) {
+        if (otherPlant.id === movingPlantId) continue;
+
+        const otherDefaultSize = otherPlant.plant_id.width
+          ? otherPlant.plant_id.width
+          : PLANT_SIZE / SCALE;
+        const otherLength =
+          otherPlant.length !== null && otherPlant.length !== undefined
+            ? otherPlant.length
+            : otherDefaultSize;
+        const otherWidth =
+          otherPlant.width !== null && otherPlant.width !== undefined
+            ? otherPlant.width
+            : otherDefaultSize;
+        const otherSpacing =
+          otherPlant.spacing !== null && otherPlant.spacing !== undefined
+            ? otherPlant.spacing
+            : otherPlant.plant_id.spacing || 0.1;
+
+        // Zone totale de l'autre plante (avec spacing)
+        const otherLeft = otherPlant.pos_x - otherLength / 2 - otherSpacing;
+        const otherRight = otherPlant.pos_x + otherLength / 2 + otherSpacing;
+        const otherTop = otherPlant.pos_y - otherWidth / 2 - otherSpacing;
+        const otherBottom = otherPlant.pos_y + otherWidth / 2 + otherSpacing;
+
+        // Vérifier le chevauchement (AABB collision)
+        const collides =
+          movingLeft < otherRight &&
+          movingRight > otherLeft &&
+          movingTop < otherBottom &&
+          movingBottom > otherTop;
+
+        if (collides) return true;
+      }
+
+      return false;
+    },
+    [plants]
   );
 
   // Convertir les coordonnées de la souris en coordonnées canvas
@@ -426,7 +503,9 @@ export default function GardenCanvas({
         selectedPlant === plant.id ||
         (draggingPlant && draggingPlant.plant.id === plant.id)
       ) {
-        ctx.strokeStyle = "#3b82f6";
+        // Rouge si collision, bleu sinon
+        const isColliding = draggingPlant && draggingPlant.plant.id === plant.id && hasCollision;
+        ctx.strokeStyle = isColliding ? "#ef4444" : "#3b82f6";
         ctx.lineWidth = lw(4, 5);
         const dash = Math.min(8 / zoom, 12);
         ctx.setLineDash([dash, dash / 2]);
@@ -438,6 +517,20 @@ export default function GardenCanvas({
           totalWidth + selPad * 2
         );
         ctx.setLineDash([]);
+
+        // Afficher un message d'erreur si collision
+        if (isColliding) {
+          ctx.globalAlpha = 1;
+          const fontSize = Math.max(10, Math.min(14 / zoom, 16));
+          ctx.font = `bold ${fontSize}px sans-serif`;
+          ctx.fillStyle = "#ef4444";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "⚠ Collision",
+            plantX + plantLengthPx / 2,
+            plantY - plantSpacing - 8
+          );
+        }
       }
 
       // Dessiner le nom de la plante (toujours, avec taille adaptée au zoom)
@@ -556,6 +649,7 @@ export default function GardenCanvas({
     plants,
     selectedPlant,
     draggingPlant,
+    hasCollision,
     width,
     height,
     zoom,
@@ -745,7 +839,7 @@ export default function GardenCanvas({
       const snappedX = Math.round(newCenterX / gridStep) * gridStep;
       const snappedY = Math.round(newCenterY / gridStep) * gridStep;
 
-      // Vérifier les limites du jardin
+      // Vérifier les limites du jardin (avec spacing)
       const plantLength =
         draggingPlant.plant.length ??
         (draggingPlant.plant.plant_id.width
@@ -756,14 +850,21 @@ export default function GardenCanvas({
         (draggingPlant.plant.plant_id.width
           ? draggingPlant.plant.plant_id.width
           : 1);
+      const plantSpacing =
+        draggingPlant.plant.spacing ??
+        (draggingPlant.plant.plant_id.spacing ?? 0.1);
 
-      const minX = plantLength / 2;
-      const maxX = width - plantLength / 2;
-      const minY = plantWidth / 2;
-      const maxY = height - plantWidth / 2;
+      const minX = plantLength / 2 + plantSpacing;
+      const maxX = width - plantLength / 2 - plantSpacing;
+      const minY = plantWidth / 2 + plantSpacing;
+      const maxY = height - plantWidth / 2 - plantSpacing;
 
       const clampedX = Math.max(minX, Math.min(maxX, snappedX));
       const clampedY = Math.max(minY, Math.min(maxY, snappedY));
+
+      // Vérifier les collisions
+      const collides = checkCollision(draggingPlant.plant.id, clampedX, clampedY);
+      setHasCollision(collides);
 
       // Mettre à jour la position de la plante en temps réel
       setDraggingPlant({
@@ -855,8 +956,12 @@ export default function GardenCanvas({
     // Si on termine le drag d'une plante, sauvegarder la nouvelle position
     if (draggingPlant && onPlantMove) {
       const finalPlant = draggingPlant.plant;
-      onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+      // Ne pas sauvegarder si collision
+      if (!hasCollision) {
+        onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+      }
       setDraggingPlant(null);
+      setHasCollision(false);
     }
   };
 
@@ -870,13 +975,22 @@ export default function GardenCanvas({
   }, [holdingButton]);
 
   // Fonctions de contrôle du zoom
+  const getMaxZoom = useCallback(() => {
+    if (!isMobile || !containerRef.current) return 5;
+    // Sur mobile, limiter le zoom pour que le jardin ne dépasse pas la largeur
+    const containerWidth = containerRef.current.clientWidth - 16;
+    return Math.max(fitZoomRef.current, containerWidth / (width * SCALE));
+  }, [isMobile, width]);
+
   const handleZoomIn = () => {
-    const newZoom = Math.min(5, zoom * 1.2);
+    const maxZoom = getMaxZoom();
+    const newZoom = Math.min(maxZoom, zoom * 1.2);
     setZoom(newZoom);
   };
 
   const handleZoomOut = () => {
-    const newZoom = Math.max(0.1, zoom * 0.8);
+    const minZoom = isMobile ? fitZoomRef.current * 0.5 : 0.1;
+    const newZoom = Math.max(minZoom, zoom * 0.8);
     setZoom(newZoom);
   };
 
@@ -895,25 +1009,33 @@ export default function GardenCanvas({
     }
   };
 
-  // Mobile : fit au chargement + détection (zoom min 40% pour rester lisible)
-  const MOBILE_FIT_ZOOM_MIN = 0.4;
+  // Mobile : fit au chargement pour que le jardin rentre dans l'écran
   useEffect(() => {
     const el = containerRef.current;
     if (!el || width <= 0 || height <= 0) return;
     const update = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      if (w <= 0 || h <= 0) return;
-      const fit = Math.min(w / (width * SCALE), h / (height * SCALE), 1.2);
-      const mobile = w < 768;
-      fitZoomRef.current = mobile
-        ? Math.max(MOBILE_FIT_ZOOM_MIN, Math.min(1.5, fit))
-        : Math.max(0.2, Math.min(1.5, fit));
+      const containerWidth = el.clientWidth;
+      if (containerWidth <= 0) return;
+      const mobile = containerWidth < 768;
       setIsMobile(mobile);
-      if (mobile && !initialFitDoneRef.current) {
-        initialFitDoneRef.current = true;
-        setZoom(fitZoomRef.current);
-        el.scrollTo(0, 0);
+      
+      if (mobile) {
+        // Sur mobile : le jardin doit rentrer en largeur (pas de scroll horizontal)
+        // On prend la largeur du conteneur moins un peu de padding
+        const availableWidth = containerWidth - 16; // 8px padding de chaque côté
+        const fitWidth = availableWidth / (width * SCALE);
+        // Limiter entre 0.1 (très grand jardin) et 1 (petit jardin)
+        fitZoomRef.current = Math.max(0.1, Math.min(1, fitWidth));
+        
+        if (!initialFitDoneRef.current) {
+          initialFitDoneRef.current = true;
+          setZoom(fitZoomRef.current);
+        }
+      } else {
+        // Desktop : comportement normal avec scroll si nécessaire
+        const h = el.clientHeight || 500;
+        const fit = Math.min(containerWidth / (width * SCALE), h / (height * SCALE), 1.2);
+        fitZoomRef.current = Math.max(0.2, Math.min(1.5, fit));
       }
     };
     update();
@@ -994,12 +1116,19 @@ export default function GardenCanvas({
       const plantWidth =
         t.plant.width ??
         (t.plant.plant_id.width ? t.plant.plant_id.width : 1);
-      const minX = plantLength / 2;
-      const maxX = width - plantLength / 2;
-      const minY = plantWidth / 2;
-      const maxY = height - plantWidth / 2;
+      const plantSpacing =
+        t.plant.spacing ?? (t.plant.plant_id.spacing ?? 0.1);
+      const minX = plantLength / 2 + plantSpacing;
+      const maxX = width - plantLength / 2 - plantSpacing;
+      const minY = plantWidth / 2 + plantSpacing;
+      const maxY = height - plantWidth / 2 - plantSpacing;
       const clampedX = Math.max(minX, Math.min(maxX, snappedX));
       const clampedY = Math.max(minY, Math.min(maxY, snappedY));
+
+      // Vérifier les collisions
+      const collides = checkCollision(t.plant.id, clampedX, clampedY);
+      setHasCollision(collides);
+
       plantDragCurrentRef.current = { id: t.plant.id, pos_x: clampedX, pos_y: clampedY };
       setDraggingPlant({
         plant: { ...t.plant, pos_x: clampedX, pos_y: clampedY },
@@ -1031,7 +1160,10 @@ export default function GardenCanvas({
       const d = touchDistance(e.touches);
       if (d < 10) return;
       const ratio = d / t.distance;
-      const newZoom = Math.max(0.2, Math.min(2.5, t.zoom * ratio));
+      // Limiter le zoom sur mobile pour éviter le scroll horizontal
+      const maxZoom = getMaxZoom();
+      const minZoom = fitZoomRef.current * 0.5;
+      const newZoom = Math.max(minZoom, Math.min(maxZoom, t.zoom * ratio));
       setZoom(newZoom);
       touchRef.current = { type: "pinch", distance: d, zoom: newZoom };
     }
@@ -1042,11 +1174,13 @@ export default function GardenCanvas({
     if (e.touches.length < 2) touchRef.current = null;
     if (e.touches.length === 0 && was?.type === "plantDrag" && onPlantMove) {
       const final = plantDragCurrentRef.current;
-      if (final) {
+      // Ne pas sauvegarder si collision
+      if (final && !hasCollision) {
         onPlantMove(final.id, final.pos_x, final.pos_y);
-        plantDragCurrentRef.current = null;
       }
+      plantDragCurrentRef.current = null;
       setDraggingPlant(null);
+      setHasCollision(false);
     }
   };
 
@@ -1093,14 +1227,21 @@ export default function GardenCanvas({
           (draggingPlant.plant.plant_id.width
             ? draggingPlant.plant.plant_id.width
             : 1);
+        const plantSpacing =
+          draggingPlant.plant.spacing ??
+          (draggingPlant.plant.plant_id.spacing ?? 0.1);
 
-        const minX = plantLength / 2;
-        const maxX = width - plantLength / 2;
-        const minY = plantWidth / 2;
-        const maxY = height - plantWidth / 2;
+        const minX = plantLength / 2 + plantSpacing;
+        const maxX = width - plantLength / 2 - plantSpacing;
+        const minY = plantWidth / 2 + plantSpacing;
+        const maxY = height - plantWidth / 2 - plantSpacing;
 
         const clampedX = Math.max(minX, Math.min(maxX, snappedX));
         const clampedY = Math.max(minY, Math.min(maxY, snappedY));
+
+        // Vérifier les collisions
+        const collides = checkCollision(draggingPlant.plant.id, clampedX, clampedY);
+        setHasCollision(collides);
 
         // Mettre à jour la position de la plante en temps réel
         setDraggingPlant({
@@ -1153,8 +1294,12 @@ export default function GardenCanvas({
       // Si on termine le drag d'une plante, sauvegarder la nouvelle position
       if (draggingPlant && onPlantMove) {
         const finalPlant = draggingPlant.plant;
-        onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+        // Ne pas sauvegarder si collision
+        if (!hasCollision) {
+          onPlantMove(finalPlant.id, finalPlant.pos_x, finalPlant.pos_y);
+        }
         setDraggingPlant(null);
+        setHasCollision(false);
       }
     };
 
@@ -1172,6 +1317,8 @@ export default function GardenCanvas({
     panStartScroll,
     holdingButton,
     draggingPlant,
+    hasCollision,
+    checkCollision,
     onPlantMove,
     width,
     height,
@@ -1395,10 +1542,9 @@ export default function GardenCanvas({
         <div className="flex flex-col md:flex-row gap-3 sm:gap-4">
           <div
             ref={containerRef}
-            className="relative flex-1 min-w-0 overflow-auto rounded-lg bg-[var(--bg-secondary)] select-none overscroll-contain"
+            className="relative flex-1 min-w-0 rounded-lg bg-[var(--bg-secondary)] select-none overscroll-contain lg:overflow-auto"
             style={{
-              maxHeight: isMobile ? "min(65vh, 420px)" : "min(70vh, 500px)",
-              minHeight: isMobile ? 280 : undefined,
+              maxHeight: isMobile ? undefined : "min(70vh, 600px)",
               touchAction: "none",
               WebkitOverflowScrolling: "touch",
             }}

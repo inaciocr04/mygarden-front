@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import useFetch from "../../../services/useEffect";
+import LoadingPlant from "../../../components/LoadingPlant";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -41,7 +42,7 @@ export default function PlantsIdPage({
           Détails de la plante {plant?.name ?? "…"}
         </h1>
         {loading === "Loading..." && (
-          <p className="text-[var(--text-secondary)] py-4">Chargement...</p>
+          <LoadingPlant message="Chargement de la plante..." size={140} />
         )}
         {error && (
           <div className="rounded-lg bg-[var(--alert)]/20 p-4 text-[var(--text-primary)] border border-[var(--alert)] mb-4">
