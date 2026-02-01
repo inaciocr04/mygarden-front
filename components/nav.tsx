@@ -5,6 +5,32 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 
+// Fonction pour décoder le payload JWT
+function decodeJwtPayload(token: string): { roles?: string[] } | null {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+}
+
+// Fonction pour vérifier si l'utilisateur est admin
+function checkIsAdmin(): boolean {
+  if (typeof window === "undefined") return false;
+  const token = localStorage.getItem("token");
+  if (!token) return false;
+  const payload = decodeJwtPayload(token);
+  return payload?.roles?.includes("ROLE_ADMIN") ?? false;
+}
+
 export default function Nav() {
   const router = useRouter();
   const pathname = usePathname();
@@ -17,6 +43,8 @@ export default function Nav() {
     }
     return false;
   });
+
+  const [isAdmin, setIsAdmin] = useState(() => checkIsAdmin());
 
   // Fermer le menu mobile au changement de route
   useEffect(() => {
@@ -33,6 +61,7 @@ export default function Nav() {
       const hasToken = !!localStorage.getItem("token");
       // eslint-disable-next-line react-hooks/exhaustive-deps
       setIsAuthenticated(hasToken);
+      setIsAdmin(checkIsAdmin());
     }
   }, [pathname]);
 
@@ -42,6 +71,7 @@ export default function Nav() {
       if (typeof window !== "undefined") {
         const hasToken = !!localStorage.getItem("token");
         setIsAuthenticated(hasToken);
+        setIsAdmin(checkIsAdmin());
       }
     };
 
@@ -129,6 +159,11 @@ export default function Nav() {
             <Link href="/plants" style={btnBg} className={linkStyle}>
               Plantes
             </Link>
+            {isAdmin && (
+              <Link href="/admin" style={{ backgroundColor: "var(--btn-primary)" }} className={linkStyle}>
+                Admin
+              </Link>
+            )}
             <button onClick={handleLogout} style={btnBg} className={linkStyle}>
               Déconnexion
             </button>
@@ -177,6 +212,16 @@ export default function Nav() {
               >
                 Plantes
               </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  style={{ backgroundColor: "var(--btn-primary)" }}
+                  className={`${linkStyle} w-full justify-center`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Admin
+                </Link>
+              )}
               <button
                 onClick={() => {
                   setMenuOpen(false);
