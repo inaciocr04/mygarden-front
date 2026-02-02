@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
+import { AdminPageHeader, AdminTable, AdminMobileCard, AdminMobileCardList } from "@/components/admin";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -186,8 +187,7 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Utilisateurs</h1>
+      <AdminPageHeader title="Utilisateurs">
         <Button onClick={() => {
           setFormData({ email: "", pseudo: "", password: "", roles: ["ROLE_USER"] });
           setFormError(null);
@@ -195,12 +195,10 @@ export default function AdminUsersPage() {
         }}>
           + Ajouter
         </Button>
-      </div>
+      </AdminPageHeader>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+      <AdminTable>
+        <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pseudo</th>
@@ -248,8 +246,44 @@ export default function AdminUsersPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+      </AdminTable>
+
+      <AdminMobileCardList>
+        {users.map((user) => (
+          <AdminMobileCard key={user.id}>
+            <h3 className="font-semibold text-gray-900">{user.pseudo}</h3>
+            <p className="text-sm text-gray-500 break-all">{user.email}</p>
+            <div className="flex gap-1 flex-wrap my-2">
+              {user.roles.map((role) => (
+                <span
+                  key={role}
+                  className={`px-2 py-1 text-xs rounded-full ${
+                    role === "ROLE_ADMIN"
+                      ? "bg-red-100 text-red-800"
+                      : "bg-green-100 text-green-800"
+                  }`}
+                >
+                  {role.replace("ROLE_", "")}
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-3 text-sm pt-2">
+              <button
+                onClick={() => openEditModal(user)}
+                className="text-blue-600 hover:text-blue-900"
+              >
+                Modifier
+              </button>
+              <button
+                onClick={() => openDeleteModal(user)}
+                className="text-red-600 hover:text-red-900"
+              >
+                Supprimer
+              </button>
+            </div>
+          </AdminMobileCard>
+        ))}
+      </AdminMobileCardList>
 
       {/* Create Modal */}
       <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Créer un utilisateur">

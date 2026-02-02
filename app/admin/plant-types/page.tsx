@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
+import { AdminPageHeader, AdminTable, AdminMobileCard, AdminMobileCardList } from "@/components/admin";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -139,16 +140,14 @@ export default function AdminPlantTypesPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Types de plantes</h1>
+      <AdminPageHeader title="Types de plantes">
         <Button onClick={() => { setFormData({ name: "" }); setFormError(null); setShowCreateModal(true); }}>
           + Ajouter
         </Button>
-      </div>
+      </AdminPageHeader>
 
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+      <AdminTable>
+        <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
@@ -171,8 +170,26 @@ export default function AdminPlantTypesPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+      </AdminTable>
+
+      <AdminMobileCardList>
+        {plantTypes.map((type) => (
+          <AdminMobileCard key={type.id}>
+            <h3 className="font-semibold text-gray-900">{type.name}</h3>
+            <div className="flex gap-3 text-sm mt-3">
+              <button onClick={() => openEditModal(type)} className="text-blue-600 hover:text-blue-900">
+                Modifier
+              </button>
+              <button
+                onClick={() => { setSelectedType(type); setFormError(null); setShowDeleteModal(true); }}
+                className="text-red-600 hover:text-red-900"
+              >
+                Supprimer
+              </button>
+            </div>
+          </AdminMobileCard>
+        ))}
+      </AdminMobileCardList>
 
       {/* Create Modal */}
       <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Créer un type de plante">

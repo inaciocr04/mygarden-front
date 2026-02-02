@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Modal } from "@/components/ui";
+import { AdminPageHeader, AdminTable, AdminMobileCard, AdminMobileCardList } from "@/components/admin";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -199,14 +200,12 @@ export default function AdminGardensPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Jardins</h1>
+      <AdminPageHeader title="Jardins">
         <Button onClick={openCreateModal}>+ Ajouter</Button>
-      </div>
+      </AdminPageHeader>
 
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+      <AdminTable>
+        <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
@@ -255,8 +254,46 @@ export default function AdminGardensPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+      </AdminTable>
+
+      <AdminMobileCardList>
+        {gardens.map((garden) => (
+          <AdminMobileCard key={garden.id}>
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <h3 className="font-semibold text-gray-900">
+                  {garden.name}
+                  {garden.is_default && (
+                    <span className="ml-2 px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
+                      Défaut
+                    </span>
+                  )}
+                </h3>
+                <p className="text-sm text-gray-500">{garden.user_id?.pseudo || "N/A"}</p>
+              </div>
+              <span className={`px-2 py-1 text-xs rounded-full ${
+                garden.status ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+              }`}>
+                {garden.status ? "Actif" : "Inactif"}
+              </span>
+            </div>
+            <p className="text-sm text-gray-500 mb-3">
+              {garden.width}m × {garden.height}m
+            </p>
+            <div className="flex gap-3 text-sm">
+              <Link href={`/admin/gardens/${garden.id}`} className="text-green-600 hover:text-green-900">
+                Voir
+              </Link>
+              <button onClick={() => openEditModal(garden)} className="text-blue-600 hover:text-blue-900">
+                Modifier
+              </button>
+              <button onClick={() => openDeleteModal(garden)} className="text-red-600 hover:text-red-900">
+                Supprimer
+              </button>
+            </div>
+          </AdminMobileCard>
+        ))}
+      </AdminMobileCardList>
 
       {/* Create Modal */}
       <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Créer un jardin">

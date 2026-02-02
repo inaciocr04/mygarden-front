@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@/components/ui";
+import { AdminPageHeader, AdminTable, AdminMobileCard, AdminMobileCardList } from "@/components/admin";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -143,16 +144,13 @@ export default function AdminPlantsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Plantes</h1>
-        <p className="text-sm text-gray-500">
-          Pour ajouter une plante, allez dans le détail d&apos;un jardin.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Plantes"
+        subtitle="Pour ajouter une plante, allez dans le détail d'un jardin."
+      />
 
-      <div className="bg-white rounded-xl shadow-md overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+      <AdminTable>
+        <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
@@ -183,8 +181,30 @@ export default function AdminPlantsPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+      </AdminTable>
+
+      <AdminMobileCardList>
+        {plants.map((plant) => (
+          <AdminMobileCard key={plant.id}>
+            <h3 className="font-semibold text-gray-900">{plant.name}</h3>
+            <p className="text-sm text-gray-500">{plant.type_id?.name || "N/A"}</p>
+            <p className="text-sm text-gray-500 mb-3">
+              {plant.width} × {plant.height} (esp: {plant.spacing})
+            </p>
+            <div className="flex gap-3 text-sm">
+              <button onClick={() => openEditModal(plant)} className="text-blue-600 hover:text-blue-900">
+                Modifier
+              </button>
+              <button
+                onClick={() => { setSelectedPlant(plant); setFormError(null); setShowDeleteModal(true); }}
+                className="text-red-600 hover:text-red-900"
+              >
+                Supprimer
+              </button>
+            </div>
+          </AdminMobileCard>
+        ))}
+      </AdminMobileCardList>
 
       {/* Edit Modal */}
       <Modal isOpen={showEditModal} onClose={() => setShowEditModal(false)} title="Modifier la plante">
