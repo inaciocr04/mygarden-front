@@ -75,7 +75,7 @@ export default function Footer() {
           </Link>
         </div>
       </div>
-      <div className="absolute top-0 left-0 w-full z-0 pointer-events-none overflow-hidden">
+      <div className="absolute top-0 left-0 w-full z-0 pointer-events-none">
         <div className="hidden sm:block absolute top-[3rem] left-[-2%] opacity-60 md:opacity-100">
           <Image
             src="/feuilleGauche.png"
