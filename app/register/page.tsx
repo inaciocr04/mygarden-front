@@ -15,9 +15,41 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  // Critères de validation du mot de passe en temps réel
+  const passwordCriteria = {
+    minLength: password.length >= 8,
+    maxLength: password.length <= 128,
+    hasUppercase: /[A-Z]/.test(password),
+    hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
+  };
+
+  const isPasswordValid =
+    passwordCriteria.minLength &&
+    passwordCriteria.maxLength &&
+    passwordCriteria.hasUppercase &&
+    passwordCriteria.hasSpecialChar;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // Validation du mot de passe
+    if (password.length < 8) {
+      setError("Le mot de passe doit contenir au moins 8 caractères");
+      return;
+    }
+    if (password.length > 128) {
+      setError("Le mot de passe ne doit pas dépasser 128 caractères");
+      return;
+    }
+    if (!/[A-Z]/.test(password)) {
+      setError("Le mot de passe doit contenir au moins une majuscule");
+      return;
+    }
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      setError("Le mot de passe doit contenir au moins un caractère spécial (!@#$%^&*...)");
+      return;
+    }
 
     // Vérifier que les mots de passe correspondent
     if (password !== confirmPassword) {
@@ -124,6 +156,27 @@ export default function RegisterPage() {
               required
               className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 min-h-[44px] text-base text-gray-700 placeholder-gray-400 focus:border-[var(--btn-primary2)] focus:outline-none focus:ring-2 focus:ring-[var(--btn-primary2)]/30"
             />
+            {/* Indicateurs de critères du mot de passe */}
+            {password.length > 0 && (
+              <div className="mt-2 space-y-1 text-sm">
+                <div className={`flex items-center gap-2 ${passwordCriteria.minLength ? "text-green-600" : "text-red-500"}`}>
+                  <span>{passwordCriteria.minLength ? "✓" : "✗"}</span>
+                  <span>Au moins 8 caractères</span>
+                </div>
+                <div className={`flex items-center gap-2 ${passwordCriteria.maxLength ? "text-green-600" : "text-red-500"}`}>
+                  <span>{passwordCriteria.maxLength ? "✓" : "✗"}</span>
+                  <span>Maximum 128 caractères</span>
+                </div>
+                <div className={`flex items-center gap-2 ${passwordCriteria.hasUppercase ? "text-green-600" : "text-red-500"}`}>
+                  <span>{passwordCriteria.hasUppercase ? "✓" : "✗"}</span>
+                  <span>Au moins une majuscule</span>
+                </div>
+                <div className={`flex items-center gap-2 ${passwordCriteria.hasSpecialChar ? "text-green-600" : "text-red-500"}`}>
+                  <span>{passwordCriteria.hasSpecialChar ? "✓" : "✗"}</span>
+                  <span>Au moins un caractère spécial (!@#$%^&*...)</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
