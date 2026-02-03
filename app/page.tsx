@@ -5,7 +5,7 @@ import Image from "next/image";
 export default function Home() {
   return (
     <div className="overflow-x-hidden">
-      <div className="absolute top-0 left-0 w-full z-0 pointer-events-none overflow-hidden">
+      <div className="absolute top-0 left-0 w-full z-0 pointer-events-none ">
         <div className="hidden sm:block absolute top-0 left-[-2%] opacity-50">
           <Image
             src="/feuilleGauche.png"
@@ -51,8 +51,8 @@ export default function Home() {
           />
         </div>
       </div>
-      <div className="relative bg-[var(--bg-secondary)] overflow-hidden">
-        <div className="hidden sm:block absolute top-0 left-0 w-full z-0 pointer-events-none">
+      <div className="relative bg-[var(--bg-secondary)]">
+        <div className="hidden sm:block absolute top-0 left-0 w-full pointer-events-none">
           <div className="absolute top-[-7rem] left-[-4%] opacity-70">
             <Image
               src="/feuille2.png"
