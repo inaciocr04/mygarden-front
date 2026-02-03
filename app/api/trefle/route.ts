@@ -20,20 +20,15 @@ export async function GET(request: NextRequest) {
   const page = searchParams.get("page") || "1";
   const q = searchParams.get("q") || "";
 
-  // Si une recherche est fournie, utiliser l'endpoint de recherche
-  // Sinon, utiliser l'endpoint normal pour la pagination
   const baseUrl = q ? TREFL_SEARCH_URL : TREFL_API_URL;
 
-  // Construire l'URL avec les paramètres
   const params = new URLSearchParams({
     token: TREFL_TOKEN,
   });
 
   if (q) {
-    // L'endpoint /search nécessite le paramètre q
     params.append("q", q);
   } else {
-    // L'endpoint /plants supporte la pagination
     params.append("page", page);
   }
 
