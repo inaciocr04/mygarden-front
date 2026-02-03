@@ -73,7 +73,6 @@ export default function ProductionsPage() {
   const gardenPlants = gardenPlantsResponse?.garden_plants || [];
 
 
-  // Récupérer le gardenId depuis les paramètres URL (obligatoire)
   useEffect(() => {
     const gardenIdParam = searchParams.get('gardenId');
     if (gardenIdParam) {
@@ -84,7 +83,6 @@ export default function ProductionsPage() {
     }
   }, [searchParams]);
 
-  // Bloquer le scroll quand la modal est ouverte
   useEffect(() => {
     if (showForm) {
       document.body.style.overflow = 'hidden';
