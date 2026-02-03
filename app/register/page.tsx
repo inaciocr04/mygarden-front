@@ -15,7 +15,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  // Critères de validation du mot de passe en temps réel
   const passwordCriteria = {
     minLength: password.length >= 8,
     maxLength: password.length <= 128,
@@ -33,7 +32,6 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    // Validation du mot de passe
     if (password.length < 8) {
       setError("Le mot de passe doit contenir au moins 8 caractères");
       return;
@@ -51,7 +49,6 @@ export default function RegisterPage() {
       return;
     }
 
-    // Vérifier que les mots de passe correspondent
     if (password !== confirmPassword) {
       setError("Les mots de passe ne correspondent pas");
       return;

@@ -31,7 +31,6 @@ export default function LoginPage() {
         }),
       });
 
-      // Vérifier le Content-Type avant de parser le JSON
       const contentType = response.headers.get("content-type");
       if (!contentType || !contentType.includes("application/json")) {
         const text = await response.text();
@@ -54,7 +53,6 @@ export default function LoginPage() {
 
       if (token) {
         localStorage.setItem("token", token);
-        // Déclencher un événement pour mettre à jour la navigation
         window.dispatchEvent(new Event("authChange"));
         router.push("/gardens");
       } else {
