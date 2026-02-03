@@ -62,20 +62,26 @@ app/
 │   └── trefle/               # Proxy API Trefle
 ├── gardens/                  # Pages utilisateur jardins
 │   ├── [id]/
-│   │   ├── add-plant/        # Ajouter une plante
-│   │   ├── edit/             # Modifier le jardin
-│   │   └── page.tsx          # Vue du jardin (3D)
+│   │   ├── add-plant/        # Ajouter une plante au jardin
+│   │   ├── edit-plant/       # Modifier les plantes (positions, dates…)
+│   │   └── page.tsx          # Vue du jardin (2D/3D)
+│   ├── edit/                 # Modifier un jardin (nom, dimensions) ?id=
 │   ├── create/               # Créer un jardin
 │   └── page.tsx              # Liste des jardins
 ├── login/                    # Connexion
 ├── register/                 # Inscription
-└── plants/                   # Catalogue de plantes
+└── plants/                   # Catalogue de plantes (back)
+    ├── api/                  # Catalogue Trefle (API externe)
+    ├── [id]/                 # Détail d'une plante
+    ├── create/               # Ajouter une plante au catalogue
+    └── page.tsx              # Liste en vignettes + lien Catalogue Trefle
 
 components/
 ├── AdminGuard.tsx            # Protection routes admin
 ├── AuthGuard.tsx             # Protection routes authentifiées
 ├── Garden3D.tsx              # Visualisation 3D du jardin
 ├── GardenCanvas.tsx          # Canvas 2D du jardin
+├── LoadingPlant.tsx          # Indicateur de chargement
 ├── nav.tsx                   # Navigation principale
 ├── footer.tsx                # Pied de page
 └── ui/                       # Composants UI réutilisables
@@ -96,8 +102,8 @@ services/
 ### Utilisateur
 
 - **Authentification** : Inscription, connexion avec JWT
-- **Jardins** : Créer, modifier, supprimer des jardins
-- **Plantes** : Ajouter des plantes depuis l'API Trefle
+- **Jardins** : Créer, modifier (nom/dimensions), supprimer des jardins ; modifier les plantes dans un jardin (positions, dates)
+- **Plantes** : Catalogue en vignettes (données fictives du back) ; lien vers le **Catalogue Trefle** ; ajout de plantes depuis Trefle dans un jardin
 - **Visualisation 3D** : Vue immersive du jardin avec React Three Fiber
 - **Positionnement** : Placement des plantes sur une grille
 
@@ -133,4 +139,6 @@ services/
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_API_URL` | URL du backend API |
-| `NEXT_PUBLIC_TREFL_TOKEN_API` | Token API Trefle.io |
+| `TREFL_TOKEN_API` | Token API Trefle.io (optionnel, proxy côté front) |
+
+**Note** : La page Plantes (`/plants`) affiche le catalogue issu du back (données fictives d’illustration) ; elle n’impacte pas les plantations du jardin. Le **Catalogue Trefle** (`/plants/api`) permet de parcourir et d’utiliser les données réelles Trefle pour ajouter des plantes à un jardin.
