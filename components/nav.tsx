@@ -5,7 +5,6 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 
-// Fonction pour décoder le payload JWT
 function decodeJwtPayload(token: string): { roles?: string[] } | null {
   try {
     const base64Url = token.split('.')[1];
@@ -22,7 +21,6 @@ function decodeJwtPayload(token: string): { roles?: string[] } | null {
   }
 }
 
-// Fonction pour vérifier si l'utilisateur est admin
 function checkIsAdmin(): boolean {
   if (typeof window === "undefined") return false;
   const token = localStorage.getItem("token");
@@ -35,8 +33,9 @@ export default function Nav() {
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [userPseudo, setUserPseudo] = useState<string | null>(null);
 
-  // Initialiser l'état en vérifiant immédiatement si on est côté client
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     if (typeof window !== "undefined") {
       return !!localStorage.getItem("token");
@@ -46,27 +45,21 @@ export default function Nav() {
 
   const [isAdmin, setIsAdmin] = useState(() => checkIsAdmin());
 
-  // Fermer le menu mobile au changement de route
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  // Sur les pages de login et register, la nav est fixe et ne prend pas d'espace
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
-  // Vérifier immédiatement avant le rendu pour éviter les flashes
-  // Note: setState dans useLayoutEffect est nécessaire ici pour synchroniser l'état avant le rendu
   useLayoutEffect(() => {
     if (typeof window !== "undefined") {
       const hasToken = !!localStorage.getItem("token");
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       setIsAuthenticated(hasToken);
       setIsAdmin(checkIsAdmin());
     }
   }, [pathname]);
 
   useEffect(() => {
-    // Vérifier l'authentification uniquement côté client
     const checkAuth = () => {
       if (typeof window !== "undefined") {
         const hasToken = !!localStorage.getItem("token");
@@ -75,15 +68,12 @@ export default function Nav() {
       }
     };
 
-    // Vérifier immédiatement
     checkAuth();
 
-    // Écouter les changements de localStorage (si le token change ailleurs)
     const handleStorageChange = () => {
       checkAuth();
     };
 
-    // Écouter les événements personnalisés pour les changements dans le même onglet
     const handleAuthChange = () => {
       checkAuth();
     };
@@ -91,7 +81,6 @@ export default function Nav() {
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("authChange", handleAuthChange);
 
-    // Vérifier périodiquement (pour les cas où l'événement ne fonctionne pas)
     const interval = setInterval(checkAuth, 500);
 
     return () => {
@@ -99,17 +88,65 @@ export default function Nav() {
       window.removeEventListener("authChange", handleAuthChange);
       clearInterval(interval);
     };
-  }, [pathname]); // Ajouter pathname pour vérifier à chaque changement de route
+  }, [pathname]);
+
+  useEffect(() => {
+    const fetchUserPseudo = async () => {
+      if (!isAuthenticated) {
+        setUserPseudo(null);
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const API_URL = process.env.NEXT_PUBLIC_API_URL;
+        const response = await fetch(`${API_URL}/api/user`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setUserPseudo(data.user?.pseudo || null);
+        }
+      } catch (err) {
+        console.error("Erreur lors de la récupération du pseudo:", err);
+      }
+    };
+
+    fetchUserPseudo();
+  }, [isAuthenticated, pathname]);
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
-      // Déclencher un événement pour mettre à jour la navigation
       window.dispatchEvent(new Event("authChange"));
     }
     setIsAuthenticated(false);
+    setUserPseudo(null);
+    setProfileMenuOpen(false);
     router.push("/login");
   };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (profileMenuOpen && !target.closest('.profile-menu-container')) {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    if (profileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [profileMenuOpen]);
 
   const linkStyle = "text-white px-4 py-2.5 rounded-lg text-base sm:text-lg min-h-[44px] min-w-[44px] flex items-center justify-center";
   const btnBg = { backgroundColor: "var(--btn-primary3)" };
@@ -130,7 +167,6 @@ export default function Nav() {
         />
       </Link>
 
-      {/* Bouton hamburger mobile */}
       <button
         type="button"
         onClick={() => setMenuOpen((o) => !o)}
@@ -149,7 +185,6 @@ export default function Nav() {
         )}
       </button>
 
-      {/* Menu desktop */}
       <div className="hidden md:flex items-center gap-4 lg:gap-8 relative z-10">
         {isAuthenticated ? (
           <>
@@ -164,9 +199,56 @@ export default function Nav() {
                 Admin
               </Link>
             )}
-            <button onClick={handleLogout} style={btnBg} className={linkStyle}>
-              Déconnexion
-            </button>
+            <div className="relative profile-menu-container">
+              <button
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                style={btnBg}
+                className={`${linkStyle} gap-2`}
+                aria-label="Menu profil"
+                aria-expanded={profileMenuOpen}
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
+                </svg>
+                <span>{userPseudo || "Profil"}</span>
+                <svg
+                  className={`w-4 h-4 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-lg shadow-lg bg-[var(--bg-primary)] border border-gray-200 overflow-hidden z-50">
+                  <Link
+                    href="/profile"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="block px-4 py-3 text-sm text-[var(--text-primary)] hover:bg-[var(--btn-primary3)] transition-colors"
+                  >
+                    Modifier le compte
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="block w-full text-left px-4 py-3 text-sm text-[var(--text-primary)] hover:bg-[var(--btn-primary3)] transition-colors"
+                  >
+                    Déconnexion
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         ) : (
           <>
@@ -180,7 +262,6 @@ export default function Nav() {
         )}
       </div>
 
-      {/* Menu mobile overlay */}
       {menuOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-[18] md:hidden"
@@ -222,16 +303,42 @@ export default function Nav() {
                   Admin
                 </Link>
               )}
-              <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  handleLogout();
-                }}
-                style={btnBg}
-                className={`${linkStyle} w-full justify-center`}
-              >
-                Déconnexion
-              </button>
+              <div className="border-t border-gray-300 pt-3 mt-2">
+                <div className="flex items-center gap-2 px-4 py-2 mb-2">
+                  <svg
+                    className="w-5 h-5 text-[var(--text-primary)]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                    />
+                  </svg>
+                  <span className="text-[var(--text-primary)] font-medium">{userPseudo || "Profil"}</span>
+                </div>
+                <Link
+                  href="/profile"
+                  style={btnBg}
+                  className={`${linkStyle} w-full justify-center`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Modifier le compte
+                </Link>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleLogout();
+                  }}
+                  style={btnBg}
+                  className={`${linkStyle} w-full justify-center`}
+                >
+                  Déconnexion
+                </button>
+              </div>
             </>
           ) : (
             <>
