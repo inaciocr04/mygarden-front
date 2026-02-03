@@ -3,89 +3,21 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import LoadingPlant from "../../../components/LoadingPlant";
-
-interface TreflePlant {
-  id: number;
-  common_name: string | null;
-  slug: string;
-  scientific_name: string;
-  year: number | null;
-  bibliography: string | null;
-  author: string | null;
-  status: string;
-  rank: string;
-  family_common_name: string | null;
-  genus_id: number | null;
-  image_url: string | null;
-  synonyms: string[];
-  genus: string;
-  family: string;
-  links: {
-    self: string;
-    plant: string;
-    genus: string;
-  };
-}
-
-interface TrefleResponse {
-  data: TreflePlant[];
-  links: {
-    self: string;
-    first: string;
-    next: string | null;
-    last: string;
-  };
-  meta: {
-    total: number;
-  };
-}
+import { useTreflePlants } from "../../../hooks/useTreflePlants";
+import type { TreflePlant } from "../../../services/trefleService";
 
 export default function TreflePlantsPage() {
   const [page, setPage] = useState(1);
-  const [trefleData, setTrefleData] = useState<TrefleResponse | null>(null);
-  const [loading, setLoading] = useState("Loading...");
-  const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState({
-    q: "",
+  const [filters, setFilters] = useState({ q: "" });
+
+  const { data: trefleData, loading, error } = useTreflePlants({
+    page,
+    searchQuery: filters.q,
   });
 
-  // Réinitialiser la page à 1 quand la recherche change
   useEffect(() => {
     setPage(1);
   }, [filters.q]);
-
-  // Charger les données
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading("Loading...");
-      setError(null);
-
-      const params = new URLSearchParams({
-        page: page.toString(),
-      });
-
-      if (filters.q) {
-        params.append("q", filters.q);
-      }
-
-      try {
-        const response = await fetch(`/api/trefle?${params.toString()}`);
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(
-            errorData.error || `Erreur HTTP : ${response.status}`
-          );
-        }
-        const data = await response.json();
-        setTrefleData(data);
-        setLoading("Loaded!");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Erreur inconnue");
-        setLoading("Loaded!");
-      }
-    };
-    loadData();
-  }, [page, filters.q]);
 
   const plants = trefleData?.data || [];
 
