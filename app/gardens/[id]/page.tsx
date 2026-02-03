@@ -186,6 +186,12 @@ export default function GardenDetailPage({
             <p className="mt-1 sm:mt-2 text-sm text-[var(--text-secondary)]">
               Dimensions: {garden.width}m × {garden.height}m
             </p>
+            <Link
+              href={`/gardens/edit?id=${gardenId}`}
+              className="mt-1 inline-block text-sm text-[var(--btn-primary2)] hover:underline"
+            >
+              Modifier le jardin
+            </Link>
           </div>
           <div className="flex flex-wrap gap-2 flex-shrink-0">
             <Link
@@ -201,10 +207,10 @@ export default function GardenDetailPage({
               + Plante
             </Link>
             <Link
-              href={`/gardens/${gardenId}/edit`}
+              href={`/gardens/${gardenId}/edit-plant`}
               className={`${btnClass} bg-[var(--btn-primary2)] text-white hover:bg-[var(--btn-hover)]`}
             >
-              Modifier
+              Modifier les plantes
             </Link>
             <Link
               href="/gardens"
