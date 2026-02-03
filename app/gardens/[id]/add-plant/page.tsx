@@ -84,13 +84,11 @@ export default function AddPlantToGardenPage({
   const positionCanvasRef = useRef<HTMLCanvasElement>(null);
   const { showNotification } = useNotification();
 
-  // Charger les plantes depuis l'API Trefle via le proxy
   const [trefleData, setTrefleData] = useState<TrefleResponse | null>(null);
   const [loadingPlants, setLoadingPlants] = useState(false);
   const [trefleError, setTrefleError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Debounce pour la recherche
     const timeoutId = setTimeout(
       () => {
         const loadTreflePlants = async () => {
@@ -104,7 +102,6 @@ export default function AddPlantToGardenPage({
               params.append("page", page.toString());
             }
 
-            // Utiliser le proxy /api/trefle pour éviter les problèmes CORS
             const response = await fetch(`/api/trefle?${params.toString()}`);
             if (response.ok) {
               const data = await response.json();
@@ -146,7 +143,6 @@ export default function AddPlantToGardenPage({
     [statusesResponse]
   );
 
-  // Debug pour les statuts
   useEffect(() => {
     console.log("Statuts chargés:", statuses);
     console.log("Données brutes des statuts:", statusesData);
@@ -168,7 +164,6 @@ export default function AddPlantToGardenPage({
   const gardenResponse = gardenData as GardenResponse | null;
   const garden = gardenResponse?.garden;
 
-  // Charger les plantes existantes pour vérifier les collisions
   const { data: existingPlantsData } = useFetch(
     gardenId ? `${API_URL}/api/garden/${gardenId}/plants` : null
   );

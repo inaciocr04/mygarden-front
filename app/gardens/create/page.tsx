@@ -7,15 +7,6 @@ import { Button, Card, Alert } from "../../../components/ui";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-// interface PlantType {
-//   id: number;
-//   name: string;
-// }
-
-// interface PlantTypesResponse {
-//   plant_types: PlantType[];
-// }
-
 export default function CreatePlantPage() {
   const [name, setName] = useState("");
   const [width, setWidth] = useState(0);
@@ -29,12 +20,7 @@ export default function CreatePlantPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { showNotification } = useNotification();
 
-  //   // Charger les types de plantes depuis l'API
-  //   const { data: plantTypesData } = useFetch(`${API_URL}/api/plant-types`);
-  //   const plantTypesResponse = plantTypesData as PlantTypesResponse | null;
-  //   const plantTypes = plantTypesResponse?.plant_types || [];
 
-  // Dessiner l'aperçu du jardin
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -75,8 +61,8 @@ export default function CreatePlantPage() {
       const y = (canvasHeight - gardenHeight) / 2;
 
       // Dessiner la grille
-      const gridStep = 1; // 1 mètre
-      const majorGridStep = 5; // 5 mètres
+      const gridStep = 1;
+      const majorGridStep = 5;
 
       // Lignes principales
       ctx.strokeStyle = "#86efac";

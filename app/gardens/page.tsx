@@ -63,7 +63,6 @@ export default function GardensPage() {
         );
         return;
       }
-      // Stocker la notification dans sessionStorage avant le reload
       showNotification("success", "Jardin supprimé avec succès", true);
       window.location.reload();
     } catch {

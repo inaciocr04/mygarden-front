@@ -106,7 +106,6 @@ export default function GardenDetailPage({
         }
       );
 
-      // Vérifier le Content-Type avant de parser le JSON
       const contentType = response.headers.get("content-type");
       if (!contentType || !contentType.includes("application/json")) {
         await response.text(); // Lire le texte pour éviter les warnings
@@ -126,9 +125,7 @@ export default function GardenDetailPage({
         return;
       }
 
-      // Stocker la notification dans sessionStorage avant le reload
       showNotification("success", "Plante retirée du jardin avec succès", true);
-      // Recharger la page pour afficher les changements
       window.location.reload();
     } catch {
       showNotification("error", "Erreur lors de la suppression de la plante");
