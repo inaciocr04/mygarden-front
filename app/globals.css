@@ -29,6 +29,7 @@
   /* 🎯 Fonds & surfaces */
   --bg-primary: #FCF8DF;
   --bg-secondary: #ECF2CF;
+  --bg-tertiary: #7EA95B;
   --bg-gradient: #CDEABB;
   --shadow: #DDE6D1;
 
@@ -44,6 +45,19 @@
   --active: #8EC070;
   --inactive: #8A5A2B;
   --alert: #F46C5E;
+  --success: #8EC070;
+  --warning: #965929;
+  --info: #81A354;
+
+  /* 🎯 Notifications - fonds clairs */
+  --notif-success-bg: #E8F5E9;
+  --notif-success-text: #2E7D32;
+  --notif-error-bg: #FFEBEE;
+  --notif-error-text: #C62828;
+  --notif-info-bg: #E3F2FD;
+  --notif-info-text: #1565C0;
+  --notif-warning-bg: #FFF3E0;
+  --notif-warning-text: #E65100;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,4 +71,94 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-outfit);
+}
+
+/* 🌱 Animation de chargement "plante qui pousse" */
+@keyframes plant-grow {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(0.98);
+  }
+  85% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Respiration douce en boucle (inspiration / expiration) */
+@keyframes plant-breathe {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.92;
+  }
+  35% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  65% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0.92;
+  }
+}
+
+@keyframes progress-fill {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.loading-plant-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center bottom;
+}
+
+/* Respiration du logo en boucle – rythme calme et sympa */
+.loading-plant-breathe {
+  animation: plant-breathe 2.8s cubic-bezier(0.45, 0, 0.55, 1) 0.35s infinite;
+  transform-origin: center center;
+}
+
+.loading-plant-logo {
+  animation: plant-grow 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0 10px rgba(50, 216, 160, 0.35));
+}
+
+.loading-plant-progress-track {
+  width: 140px;
+  height: 6px;
+  background: var(--soil-dark);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.loading-plant-progress-fill {
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--soil-light),
+    var(--btn-primary3)
+  );
+  border-radius: 999px;
+  animation: progress-fill 1.8s ease-in-out infinite;
 }
