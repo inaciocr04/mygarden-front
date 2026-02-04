@@ -241,7 +241,7 @@ export default function CreatePlantPage() {
                 htmlFor="width"
                 className="block text-sm font-medium text-[var(--text-secondary)]"
               >
-                Largeur
+                Largeur (m)
               </label>
               <input
                 id="width"
@@ -257,7 +257,7 @@ export default function CreatePlantPage() {
                 htmlFor="height"
                 className="block text-sm font-medium text-[var(--text-secondary)]"
               >
-                Hauteur
+                Longueur (m)
               </label>
               <input
                 id="height"

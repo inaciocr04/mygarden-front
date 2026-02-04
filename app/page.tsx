@@ -75,7 +75,7 @@ export default function Home() {
         <div className="flex flex-col lg:flex-row items-center justify-center gap-8 sm:gap-12 py-12 sm:py-16 px-4 lg:px-8 relative z-10">
           <div className="w-full lg:max-w-md xl:max-w-lg space-y-6 sm:space-y-8 text-center lg:text-left">
             <h2 className="font-pacifico text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-[var(--text-primary)]">
-              C'est quoi ?
+              C&apos;est quoi ?
             </h2>
             <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-[var(--text-secondary)]">
               Avec MyGarden, recréez votre jardin en 2D ou 3D et visualisez vos

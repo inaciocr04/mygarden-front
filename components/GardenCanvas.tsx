@@ -249,7 +249,7 @@ export default function GardenCanvas({
 
       return false;
     },
-    [plants]
+    [plants, width, height]
   );
 
   // Convertir les coordonnées de la souris en coordonnées canvas

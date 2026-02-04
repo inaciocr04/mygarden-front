@@ -31,45 +31,42 @@ function checkIsAdmin(): boolean {
 
 export default function AdminGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(() => {
+    // Initialiser l'état de manière synchrone uniquement côté client
+    if (typeof window === "undefined") return null;
+    return checkIsAdmin() ? true : null;
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const token = localStorage.getItem("token");
     
-    // Pas de token -> redirection vers login
     if (!token) {
       router.push("/login");
       return;
     }
 
-    // Vérifier si l'utilisateur est admin
     if (!checkIsAdmin()) {
-      // Pas admin -> redirection vers la page d'accueil
-      router.push("/gardens");
+      router.push("/403");
       return;
     }
 
-    // Autorisé
-    setIsAuthorized(true);
+    requestAnimationFrame(() => {
+      setIsAuthorized(true);
+    });
   }, [router]);
 
-  // Vérification immédiate côté client
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("token");
-    if (!token || !checkIsAdmin()) {
-      return null;
-    }
-  }
-
-  // Pendant la vérification
   if (isAuthorized === null) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--btn-primary)]"></div>
       </div>
     );
+  }
+
+  if (isAuthorized === false) {
+    return null;
   }
 
   return <>{children}</>;

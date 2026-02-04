@@ -334,7 +334,7 @@ export default function EditGardenPage() {
                 htmlFor="height"
                 className="block text-sm font-medium text-[var(--text-secondary)]"
               >
-                Hauteur (m)
+                Longueur (m)
               </label>
               <input
                 id="height"
