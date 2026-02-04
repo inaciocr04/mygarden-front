@@ -3,18 +3,18 @@ import Image from "next/image";
 
 export default function Footer() {
   return (
-    <footer className="relative z-10 bg-[var(--bg-primary)] py-16 px-4 sm:px-8">
-      <div className="max-w-4xl mx-auto text-center space-y-8">
+    <footer className="relative z-10 overflow-hidden bg-[var(--bg-primary)] py-10 sm:py-16 px-4 sm:px-8">
+      <div className="max-w-4xl mx-auto text-center space-y-6 sm:space-y-8">
         <div className="relative">
-          <div className="absolute left-0 top-1/2 w-1/4 h-0.5 bg-[#8D6E63] transform -translate-x-full"></div>
-          <h3 className="text-3xl sm:text-4xl font-pacifico inline-block">
+          <div className="absolute left-0 top-1/2 w-1/4 max-w-[60px] sm:max-w-none h-0.5 bg-[#8D6E63] transform -translate-x-full"></div>
+          <h3 className="text-xl sm:text-3xl md:text-4xl font-pacifico inline-block px-1">
             Rejoignez My Garden
           </h3>
-          <div className="absolute right-0 top-1/2 w-1/4 h-0.5 bg-[#8D6E63] transform translate-x-full"></div>
+          <div className="absolute right-0 top-1/2 w-1/4 max-w-[60px] sm:max-w-none h-0.5 bg-[#8D6E63] transform translate-x-full"></div>
         </div>
 
         {/* Icônes réseaux sociaux */}
-        <div className="flex justify-center gap-6">
+        <div className="flex justify-center gap-4 sm:gap-6 flex-wrap">
           <a
             href="#"
             style={{ backgroundColor: "var(--btn-primary)" }}
@@ -58,42 +58,41 @@ export default function Footer() {
         </div>
 
         {/* Boutons Login et Register */}
-        <div className="flex justify-center gap-4">
+        <div className="flex justify-center gap-3 sm:gap-4 flex-wrap">
           <Link
             href="/login"
             style={{ backgroundColor: "var(--btn-primary)" }}
-            className="text-white px-8 py-3 rounded-full font-medium hover:bg-[#6D4C41] transition-colors"
+            className="text-white px-6 sm:px-8 py-3 rounded-full font-medium hover:bg-[#6D4C41] transition-colors min-h-[44px] inline-flex items-center justify-center"
           >
             Login
           </Link>
           <Link
             href="/register"
             style={{ backgroundColor: "var(--btn-primary)" }}
-            className="text-white px-8 py-3 rounded-full font-medium hover:bg-[#6D4C41] transition-colors"
+            className="text-white px-6 sm:px-8 py-3 rounded-full font-medium hover:bg-[#6D4C41] transition-colors min-h-[44px] inline-flex items-center justify-center"
           >
             Register
           </Link>
         </div>
       </div>
-      <div className="absolute top-0 left-0 w-full z-0">
-        <div className="flex justify-between items-center">
-          <div className="absolute top-[3rem] left-[-2%]">
-            <Image
-              src="/feuilleGauche.png"
-              alt="Feuille"
-              width={350}
-              height={350}
-            />
-          </div>
-          <div className="absolute top-[3rem] right-[-2%]">
-            <Image
-              src="/feuilleGauche.png"
-              alt="Feuille"
-              width={350}
-              height={350}
-              className="rotate-180"
-            />
-          </div>
+      <div className="absolute top-0 left-0 w-full z-0 pointer-events-none">
+        <div className="hidden sm:block absolute top-[3rem] left-[-2%] opacity-60 md:opacity-100">
+          <Image
+            src="/feuilleGauche.png"
+            alt=""
+            width={350}
+            height={350}
+            className="w-[120px] h-auto sm:w-[220px] md:w-[280px] lg:w-[350px]"
+          />
+        </div>
+        <div className="hidden sm:block absolute top-[3rem] right-[-2%] opacity-60 md:opacity-100">
+          <Image
+            src="/feuilleGauche.png"
+            alt=""
+            width={350}
+            height={350}
+            className="rotate-180 w-[120px] h-auto sm:w-[220px] md:w-[280px] lg:w-[350px]"
+          />
         </div>
       </div>
     </footer>

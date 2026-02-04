@@ -3,6 +3,8 @@ import { Geist, Geist_Mono, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
+import AuthGuard from "@/components/AuthGuard";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,6 +27,12 @@ export const metadata: Metadata = {
     "Avec MyGarden, cultivez, améliorez et maximisez vos récoltes, saison après saison.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,9 +43,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${dancingScript.variable} antialiased overflow-x-hidden`}
       >
-        <Nav />
-        <main className="min-h-screen">{children}</main>
-        <Footer />
+        <AuthGuard>
+          <NotificationProvider>
+            <Nav />
+            <main className="min-h-screen">{children}</main>
+            <Footer />
+          </NotificationProvider>
+        </AuthGuard>
       </body>
     </html>
   );
